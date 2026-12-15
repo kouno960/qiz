@@ -177,10 +177,61 @@ function quizSong(t0,soft){const S=MSQ,i=step%128,bar=i>>4,b=i%16,ch=S.C[bar],rt
   if(b%4===0)tone(b%8===0?1250:950,0.03,'sine',0.04,t0);
   if(b===6||b===14)drumNoise(0.03,0.025,'highpass',7000,t0);if(b===0&&bar%4===3)tone(mf(ch[2]+24),0.4,'sine',0.025,t0);
   return bt*(b%2===0?1.2:0.8)}
+/* ---------- BGM（キャラえらび／クイズ中／けっか） ---------- */
+// mel: 16分音符ごと。数字=音をならす、'-'=のばす、0=やすみ
+const HO='-';
+function melLen(mel,b){let n=1;while(b+n<16&&mel[b+n]===HO)n++;return n}
+const kick=t0=>{tone(140,0.13,'sine',0.3,t0,0.35)},snare=(t0,v=0.09)=>{drumNoise(0.1,v,'bandpass',1900,t0);tone(200,0.05,'triangle',0.06,t0,0.6)},hat=(t0,v=0.025)=>drumNoise(0.025,v,'highpass',8000,t0);
+const SONGS={
+ // キャラえらび：はやい マイナー、ブラスっぽい メロ と オクターブ ベース
+ sel:{bt:0.098,
+  ch:[[62,65,69],[58,62,65],[60,64,67],[57,61,64],[62,65,69],[58,62,65],[55,58,62],[57,61,64]],
+  mel:[[74,HO,HO,74,HO,HO,77,HO,76,HO,74,HO,72,HO,69,HO],[70,HO,HO,70,HO,HO,74,HO,72,HO,70,HO,69,HO,67,HO],
+       [72,HO,HO,72,HO,HO,76,HO,79,HO,HO,HO,77,HO,76,HO],[73,HO,HO,HO,76,HO,HO,HO,81,HO,HO,HO,HO,HO,0,0],
+       [81,HO,HO,79,HO,HO,77,HO,76,HO,77,HO,79,HO,81,HO],[82,HO,HO,81,HO,HO,79,HO,77,HO,HO,HO,74,HO,77,HO],
+       [79,HO,HO,77,HO,HO,74,HO,70,HO,74,HO,79,HO,82,HO],[81,HO,HO,HO,HO,HO,79,HO,76,HO,73,HO,69,HO,0,0]],
+  fn(t0,bar,b,ch,bt){const S=this,m=S.mel[bar][b];
+   if(typeof m==='number'&&m){const d=melLen(S.mel[bar],b)*bt;tone(mf(m),d*0.92,'sawtooth',0.032,t0);tone(mf(m),d*0.92,'square',0.018,t0);tone(mf(m-12),d*0.6,'triangle',0.03,t0)}
+   if(b%2===0)tone(mf(ch[0]-24+(b%4===2?12:0)),bt*1.6,'square',0.05,t0);tone(mf(ch[0]-36),bt*0.9,'triangle',b%2?0.05:0.1,t0);
+   if(b===0||b===3||b===6||b===10){for(const q of ch)tone(mf(q),bt*1.4,'square',0.014,t0)}
+   if(b===0||b===8||b===11)kick(t0);if(b===4||b===12)snare(t0);if(bar%4===3&&b>=13)snare(t0,0.06);if(b%2===0)hat(t0,b%4===2?0.03:0.018);
+   if(b===0&&bar%4===0)drumNoise(0.6,0.05,'highpass',5000,t0)}},
+ // クイズ中：かるい 考えちゅう グルーヴ（タイマーの 音と いっしょでも うるさくない）
+ quiz:{bt:0.118,
+  ch:[[65,69,72,76],[64,67,71,74],[62,65,69,72],[67,70,74,77],[65,69,72,76],[64,67,71,74],[62,65,69,72],[64,68,71,74]],
+  mel:[[0,0,81,HO,79,0,77,0,0,0,76,HO,77,HO,0,0],[0,0,79,HO,76,0,74,0,0,0,72,HO,71,HO,0,0],
+       [0,0,77,HO,76,0,74,0,72,0,74,HO,77,HO,0,0],[79,HO,HO,HO,77,0,74,0,0,0,0,0,0,0,0,0],
+       [0,0,81,HO,84,0,81,0,0,0,79,HO,77,HO,0,0],[0,0,79,HO,83,0,79,0,0,0,76,HO,74,HO,0,0],
+       [0,0,77,HO,81,0,77,0,74,0,72,HO,74,HO,0,0],[76,HO,HO,HO,HO,HO,0,0,71,0,74,0,76,0,0,0]],
+  bass:[1,0,0,1,0,0,2,0,1,0,0,1,0,3,0,0],
+  fn(t0,bar,b,ch,bt){const S=this,m=S.mel[bar][b];
+   if(typeof m==='number'&&m){const d=melLen(S.mel[bar],b)*bt;tone(mf(m),Math.min(d,bt*3),'sine',0.06,t0);tone(mf(m+12),bt*0.6,'sine',0.012,t0)}
+   const bs=S.bass[b];if(bs)tone(mf(ch[0]-24+(bs===2?7:bs===3?12:0)),bt*1.5,'triangle',0.13,t0);
+   if(b===2||b===10){for(const q of ch)tone(mf(q),bt*0.8,'triangle',0.016,t0)}
+   if(b===0||b===10)tone(120,0.1,'sine',0.14,t0,0.4);if(b===4||b===12)drumNoise(0.05,0.035,'bandpass',2500,t0);if(b%2===0)hat(t0,0.012);if(b%4===3)tone(b===15?1500:1100,0.025,'sine',0.02,t0)}},
+ // けっか：あかるい メジャー、のんびり
+ res:{bt:0.14,
+  ch:[[60,64,67],[57,60,64],[53,57,60],[55,59,62],[60,64,67],[57,60,64],[53,57,62],[55,59,62,65]],
+  mel:[[76,HO,HO,79,HO,HO,84,HO,HO,HO,83,HO,81,HO,79,HO],[81,HO,HO,HO,76,HO,HO,HO,72,HO,HO,HO,0,0,0,0],
+       [77,HO,HO,81,HO,HO,84,HO,HO,HO,86,HO,84,HO,81,HO],[79,HO,HO,HO,HO,HO,74,HO,76,HO,77,HO,79,HO,0,0],
+       [76,HO,HO,79,HO,HO,84,HO,HO,HO,88,HO,86,HO,84,HO],[84,HO,HO,HO,81,HO,HO,HO,76,HO,HO,HO,79,HO,81,HO],
+       [81,HO,HO,HO,77,HO,HO,HO,74,HO,76,HO,77,HO,81,HO],[79,HO,HO,HO,HO,HO,HO,HO,83,HO,HO,HO,HO,HO,0,0]],
+  fn(t0,bar,b,ch,bt){const S=this,m=S.mel[bar][b];
+   if(typeof m==='number'&&m){const d=melLen(S.mel[bar],b)*bt;tone(mf(m),d*0.9,'square',0.022,t0);tone(mf(m),d*0.9,'triangle',0.04,t0)}
+   if(b%4===0)tone(mf(ch[0]-24+(b===8?7:0)),bt*3,'triangle',0.12,t0);
+   if(b%4===2){for(const q of ch)tone(mf(q),bt*1.3,'triangle',0.02,t0)}
+   if(b===0||b===8)kick(t0);if(b===4||b===12)snare(t0,0.05);if(b%2===0)hat(t0,0.015)}}
+};
+function songStep(S,t0){const i=step%128,bar=i>>4,b=i%16;S.fn(t0,bar,b,S.ch[bar],S.bt);return S.bt}
+let curSong=null;
+function pickSong(){if(document.hidden)return null;
+  if(state==='chara'||state==='setup')return 'sel';
+  if(state==='quiz'&&G){if(G.pause)return null;if(G.ph==='result')return G.t>RVEND+200?'res':null;return 'quiz'}
+  return 'title'}
 function musicTick(){if(!AC||!musicOn)return;if(nextNote<AC.currentTime-0.5)nextNote=AC.currentTime+0.05;
-  const silent=document.hidden||(state==='quiz'&&G&&(G.pause||G.ph==='result'));
-  while(nextNote<AC.currentTime+0.15){const t0=Math.max(0,nextNote-AC.currentTime),m=master;master=bgmBus;
-    try{if(silent){nextNote+=0.12;continue}nextNote+=quizSong(t0,state!=='quiz');step++}finally{master=m}}}
+  const sg=pickSong();if(sg!==curSong){curSong=sg;step=0;nextNote=Math.max(nextNote,AC.currentTime+0.03)}
+  while(nextNote<AC.currentTime+0.15){const t0=Math.max(0,nextNote-AC.currentTime),mm=master;master=bgmBus;
+    try{if(!sg){nextNote+=0.12;continue}nextNote+=sg==='title'?quizSong(t0,true):songStep(SONGS[sg],t0);step++}finally{master=mm}}}
 const muteBtn=document.getElementById('mute'),sndP=document.getElementById('snd');
 function sndUI(){muteBtn.textContent=muted?'音 OFF':'音 ♪';for(const b of sndP.querySelectorAll('b')){const g=b.dataset.g;b.classList.toggle('on',g==='mute'?muted:(!muted&&VOL[g]===+b.dataset.v))}}
 function toggleMute(){muted=!muted;applyVol();saveAudio();sndUI()}
@@ -665,13 +716,13 @@ function drawFace(ci,B){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx
   const cx=B.x+B.w/2;
   if(ci===0){ctx.translate(cx-1,B.y+3+58*1.35);ctx.scale(1.35,1.35);drawChara(0,'idle',0,false)}
   else if(ci===1){ctx.translate(cx+1,B.y+2+68*1.3);ctx.scale(-1.3,1.3);drawChara(1,'idle',0,false)}
-  else{ctx.translate(cx,B.y+B.h+1);ctx.scale(0.48,0.48);drawChara(ci,'idle',0,false)}
+  else{ctx.translate(cx,B.y+B.h+(ci===3?-3:1));ctx.scale(0.48,0.48);drawChara(ci,'idle',0,false)}
   ctx.restore()}
 // 大きい たちえ。dir=1 で 右むき、-1 で 左むき
 function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(0,104,90,152);else ctx.rect(166,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
   if(ci===0){ctx.translate(cx,top+58*3.2);ctx.scale(-dir*3.2,3.2);drawChara(0,mood,t,(frame%180)<8)}
   else if(ci===1){ctx.translate(cx,top+4+68*3.1);ctx.scale(dir*3.1,3.1);drawChara(1,mood==='ok'?'ok':'idle',t)}
-  else{ctx.translate(cx,252);ctx.scale(-dir*1.6,1.6);drawChara(ci,mood,t)}
+  else{ctx.translate(cx,252);ctx.scale(-dir*1.28,1.28);drawChara(ci,mood,t)}
   ctx.restore()}
 // とうきょうの ドット絵ちず（1マス=2px）。land:1
 const TK_ROWS='0000001000000000000000000000000000000000000000000000000000000000000000000000000000|0001111111100000000000000000000000000000000000000000000000000000000000000000000000|0001111111111000000000000000000000000000000000000000000000000000000000000000000000|0011111111111110000000000000000000000000000000000000000000000000000000000000000000|0111111111111111110000000000000000000000000000000000000000000000000000000000000000|0111111111111111111100000000000000000000000000000000000000000000000000000000000000|0111111111111111111111111111100000000000000000000000000000000000000000000000000000|1111111111111111111111111111110000000000000000000000000000000000000000000000000000|0111111111111111111111111111111000000000000000000000000000000000000000000000000000|0011111111111111111111111111111100000000000111100000000000111000011111110000000000|0011111111111111111111111111111110000000111111110000100111111111111111111101000000|0001111111111111111111111111111111000011111111110111111111111111111111111111000000|0001111111111111111111111111111111111111111111111111111111111111111111111111100000|0000111111111111111111111111111111111111111111111111111111111111111111111111000000|0000111111111111111111111111111111111111111111111111111111111111111111111111100000|0000011111111111111111111111111111111111111111111111111111111111111111111111100000|0000001111111111111111111111111111111111111111111111111111111111111111111111100000|0000001111111111111111111111111111111111111111111111111111111111111111111111110000|0000001111111111111111111111111111111111111111111111111111111111111111111111111000|0000000111111111111111111111111111111111111111111111111111111111111111111111111000|0000000111111111111111111111111111111111111111111111111111111111111111111111111000|0000000011111111111111111111111111111111111111111111111111111111111111111111111100|0000000011111111111111111111111111111111111111111111111111111111111111111111111100|0000000000111111111111111111111111111111111111111111111111111111111111111111111110|0000000000000000001111111111111111111111111111111111111111111111111111111111111110|0000000000000000000111111111111111111111111111111111111111111111111111111111111110|0000000000000000000011111111111111111111111111111111111111111111111111111111111110|0000000000000000000000111111111111111111111111100011111111111111111111111111110000|0000000000000000000000011111111111111111111111000000111111111111111111110000000000|0000000000000000000000000000000111111111111111000000111111111111111111000000000000|0000000000000000000000000000000000111111111111100000011111111111110000000000000000|0000000000000000000000000000000000001111111111100000001111111111111000000000000000|0000000000000000000000000000000000000011111111100000000111111111111000000000000000|0000000000000000000000000000000000000001111111000000000000111111111000000000000000|0000000000000000000000000000000000000000011111100000000000011111110000000000000000|0000000000000000000000000000000000000000000111000000000000000011110000000000000000|0000000000000000000000000000000000000000000000000000000000000000000000000000000000'.split('|'),TK_W=TK_ROWS[0].length,TK_H=TK_ROWS.length;
@@ -716,13 +767,13 @@ function drawCharaSel(){const PS='Press Start 2P',duo=sMode===2;
   const cur=(i,pl,on)=>{if(!on)return;const B=CCARD[i],c=PCOL[pl];ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(B.x-1,B.y-1,B.w+2,B.h+2);
     R(pl?B.x+B.w-13:B.x-1,pl?B.y+B.h-8:B.y-1,14,9,c);txt(pl?'2P':'1P',pl?B.x+B.w-6:B.x+6,pl?B.y+B.h:B.y+7,7,'#ffffff',PS,'center')};
   if(duo&&cStep){cur(CHARA[0],0,true);cur(cSel,1,(frame>>3)%4!==0)}else cur(cSel,0,(frame>>3)%4!==0);
-  txt('〔←→↑↓ で えらんで Z｜タップ〕',128,250,8,'#c0c8ff','DotGothic16','center');
+  R(70,242,116,12,'rgba(0,0,40,.7)');txt('タップで えらんで もういちど タップで けってい',128,251,7,'#c0c8ff','DotGothic16','center');
   arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'もどる',hover&&inRect(hover,CBACK),8)}
 function charaUpdate(){if(cWait>0){if(--cWait===0){if(sMode===2&&cStep===0){cStep=1;cSel=CHARA[1]}else{state='setup';sSel=5}}return}
   const s0=cSel;
   if(P.left||P.right)cSel=(cSel&2)|((cSel&1)^1);if(P.up||P.down)cSel=cSel^2;
   if(hover&&hover.mv){for(let i=0;i<4;i++)if(inRect(hover,CCARD[i]))cSel=i;hover.mv=0}if(cSel!==s0)sfx.sel();
-  let pick=P.ok?cSel:-1,back=!!P.back;const tp=anyTap();if(tp){for(let i=0;i<4;i++)if(inRect(tp,CCARD[i]))pick=i;if(inRect(tp,CBACK))back=true}
+  let pick=P.ok?cSel:-1,back=!!P.back;const tp=anyTap();if(tp){for(let i=0;i<4;i++)if(inRect(tp,CCARD[i])){if(cSel===i)pick=i;else{cSel=i;sfx.sel()}}if(inRect(tp,CBACK))back=true}
   if(back){if(cStep){cStep=0;cSel=CHARA[0];sfx.back()}else{state='title';sfx.back()}return}
   if(pick>=0){cSel=pick;CHARA[cStep]=pick;LS.set('qiz48-chara',CHARA);sfx.item();cOK[cStep]=frame;cWait=36}}
 /* ---------- せってい ---------- */
