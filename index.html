@@ -423,7 +423,7 @@ function qzNext(Q){Q.i++;Q.cache={};if(Q.i<Q.list.length){qzAsk(Q);return}
 const RV0=142,RVD=32,RVN=4,RVEND=RV0+RVN*RVD+12; // けっか：カンカンカンの あと 1こずつ ドンッ
 function sfxDon(){tone(110,0.45,'sine',0.55,0,0.45);tone(220,0.12,'triangle',0.25,0,0.5);drumNoise(0.16,0.35,'lowpass',500,0);drumNoise(0.05,0.15,'highpass',2500,0)}
 const RBTN=[{x:30,y:214,w:94,h:22},{x:132,y:214,w:94,h:22},{x:30,y:190,w:94,h:19},{x:132,y:190,w:94,h:19}]; // けっか: もういちど / タイトルへ / ふりかえり / Xにシェア
-const RLAB=['もういちど','タイトルへ','ふりかえり','Xにシェア'];
+const RLAB=['もういちど','タイトルへ','ふりかえり','Xとかにシェア'];
 /* ----- 入力: 4択・○× ----- */
 function choiceInput(Q,p,I,guard=12){const n=qzNc(Q),s0=Q.sel[p];
   if(qzOX(Q)){if(I.left||I.up)Q.sel[p]=0;if(I.right||I.down)Q.sel[p]=1}else{if(I.up)Q.sel[p]=(s0+n-1)%n;if(I.down)Q.sel[p]=(s0+1)%n}
@@ -898,7 +898,7 @@ const PLANE=['......KKK......','.....KBBBK.....','.....KBWBK.....','.....KWWWK..
 const PCOLS={K:'#101848',W:'#ffffff',G:'#b0b8d0',B:'#48b8ff',R:'#ff3a6a'};
 const PLANE_D=120; // 2びょうで とうちゃく
 let planeSnd=null;
-function sfxPlane(){planeStop(0);if(!AC||!SE.plane)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SE.plane;g.gain.value=0.7;s.connect(g);g.connect(seBus);s.start();planeSnd={s,g}}
+function sfxPlane(){planeStop(0);if(!AC||!SE.plane)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SE.plane;g.gain.value=1.05;s.connect(g);g.connect(seBus);s.start();planeSnd={s,g}}
 function planeStop(fade){if(!planeSnd)return;const {s,g}=planeSnd;planeSnd=null;try{if(fade&&AC){const t=AC.currentTime;g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);s.stop(t+fade+0.05)}else s.stop()}catch(e){}}
 function akibaFrames(){return SE.akiba?Math.ceil(SE.akiba.duration*60):87}
 let planeS={x:280,y:18};
