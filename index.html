@@ -141,6 +141,16 @@ const VOLG=[0,0.45,1,1.5];
 function saveAudio(){LS.set('qiz48-audio',{muted,bgm:VOL.bgm,se:VOL.se})}
 function applyVol(){if(outBus){outBus.gain.value=muted?0:0.5;seBus.gain.value=VOLG[VOL.se];bgmBus.gain.value=VOLG[VOL.bgm]}}
 function wakeAudio(){if(!AC||AC.state==='running'||AC.state==='closed')return;try{const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+// スマホで いちど とじて もどったとき：つぎの タップで 音を 起こす。だめなら 作りなおす
+let audioBack=false,audioRebuild=false;
+function unlockSilent(){try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
+function rebuildAudio(){try{if(planeSnd){planeSnd=null}if(AC)AC.close()}catch(e){}AC=null;initAudio()}
+function audioGesture(){if(!AC||!audioBack&&AC.state==='running')return;
+  if(audioRebuild||AC.state==='closed'){audioRebuild=false;audioBack=false;rebuildAudio();return}
+  wakeAudio();unlockSilent();const t0=AC.currentTime,ac=AC;audioBack=false;
+  setTimeout(()=>{if(AC!==ac)return;if(AC.state!=='running'||AC.currentTime<=t0+0.05){audioRebuild=true;audioBack=true}},500)}
+for(const ev of['touchend','click','pointerup'])document.addEventListener(ev,audioGesture,{capture:true,passive:true});
+addEventListener('pageshow',()=>{audioBack=true});
 function initAudio(){if(AC){wakeAudio();return}
   try{AC=new(window.AudioContext||window.webkitAudioContext)();outBus=AC.createGain();outBus.connect(AC.destination);seBus=AC.createGain();seBus.connect(outBus);bgmBus=AC.createGain();bgmBus.connect(outBus);master=seBus;applyVol();loadSE();startMusic()}catch(e){AC=null}}
 const SE={};
@@ -210,6 +220,19 @@ const SONGS={
    const bs=S.bass[b];if(bs)tone(mf(ch[0]-24+(bs===2?7:bs===3?12:0)),bt*1.5,'triangle',0.13,t0);
    if(b===2||b===10){for(const q of ch)tone(mf(q),bt*0.8,'triangle',0.016,t0)}
    if(b===0||b===10)tone(120,0.1,'sine',0.14,t0,0.4);if(b===4||b===12)drumNoise(0.05,0.035,'bandpass',2500,t0);if(b%2===0)hat(t0,0.012);if(b%4===3)tone(b===15?1500:1100,0.025,'sine',0.02,t0)}},
+ // ひとりようキャラえらび：アイドルポップ（王道進行）
+ shop:{bt:0.11,
+  ch:[[53,57,60],[55,59,62],[52,55,59],[57,60,64],[53,57,60],[55,59,62],[48,52,55],[48,52,55,58]],
+  mel:[[72,HO,74,HO,76,HO,77,HO,76,HO,74,HO,72,HO,69,HO],[71,HO,72,HO,74,HO,79,HO,HO,HO,77,HO,76,HO,74,HO],
+       [76,HO,HO,HO,79,HO,76,HO,74,HO,72,HO,71,HO,72,HO],[69,HO,HO,HO,HO,HO,0,0,72,HO,74,HO,76,HO,79,HO],
+       [81,HO,HO,HO,79,HO,77,HO,76,HO,77,HO,79,HO,81,HO],[79,HO,HO,HO,74,HO,76,HO,77,HO,HO,HO,76,HO,74,HO],
+       [72,HO,76,HO,79,HO,84,HO,HO,HO,83,HO,81,HO,79,HO],[84,HO,HO,HO,HO,HO,HO,HO,0,0,0,0,79,HO,81,HO]],
+  fn(t0,bar,b,ch,bt){const S=this,m=S.mel[bar][b];
+   if(typeof m==='number'&&m){const d=melLen(S.mel[bar],b)*bt;tone(mf(m),d*0.92,'square',0.024,t0);tone(mf(m),d*0.92,'triangle',0.04,t0)}
+   tone(mf(ch[b%3]+24),bt*0.7,'sine',0.012,t0); // キラキラ
+   if(b%2===0)tone(mf(ch[0]-12+(b%4===2?12:0)),bt*1.5,'triangle',0.1,t0);
+   if(b===2||b===6||b===10||b===14){for(const q of ch)tone(mf(q+12),bt*0.8,'square',0.007,t0)}
+   if(b===0||b===8||b===10)kick(t0);if(b===4||b===12){snare(t0,0.06);drumNoise(0.04,0.03,'highpass',3000,t0+0.01)}if(b%2===0)hat(t0,b%4===2?0.022:0.012)}},
  // せってい：あかるく かるい メニューの曲
  setup:{bt:0.13,
   ch:[[55,59,62],[52,55,59],[48,52,55],[50,54,57],[55,59,62],[47,50,54],[48,52,55],[50,54,57,60]],
@@ -238,7 +261,7 @@ const SONGS={
 function songStep(S,t0){const i=step%128,bar=i>>4,b=i%16;S.fn(t0,bar,b,S.ch[bar],S.bt);return S.bt}
 let curSong=null;
 function pickSong(){if(document.hidden)return null;
-  if(state==='chara')return 'sel';if(state==='setup')return 'setup';
+  if(state==='chara')return sMode===1?'shop':'sel';if(state==='setup')return 'setup';
   if(state==='quiz'&&G){if(G.pause)return null;if(G.ph==='result')return G.t>RVEND+200?'res':null;return 'quiz'}
   return 'title'}
 function musicTick(){if(!AC||!musicOn)return;if(nextNote<AC.currentTime-0.5)nextNote=AC.currentTime+0.05;
@@ -254,7 +277,7 @@ sndP.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();i
   if(g==='mute')muted=!muted;else{VOL[g]=+b.dataset.v;muted=false}applyVol();saveAudio();sndUI();if(g==='se'&&VOL.se)sfx.sel()});
 addEventListener('pointerdown',e=>{if(!sndP.hidden&&!(e.target.closest&&e.target.closest('#snd,#mute')))sndOpen(false)},true);
 for(const ev of['touchend','pointerup','keydown'])addEventListener(ev,wakeAudio,{passive:true,capture:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeAudio();else{if(state==='quiz'&&G&&G.ph!=='result')G.pause=true;for(const k in KB)KB[k]=0;qzLoop(null)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){audioBack=true;wakeAudio()}else{try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}if(state==='quiz'&&G&&G.ph!=='result')G.pause=true;for(const k in KB)KB[k]=0;qzLoop(null)}});
 addEventListener('pageshow',wakeAudio);
 sndUI();
 
@@ -463,7 +486,7 @@ function matInput(Q,p,I){const c=Q.cur[p],cl=[0,1,2,3,8],cr=[4,5,6,7,9],col=cl.i
 /* 1フレーム すすめる. IN[p] = {up,down,left,right,ok,tap,key,typed,del,enter} */
 function qzStep(Q,IN){Q.t++;const M=Q.mode;
   if(Q.ph==='intro'){
-    if(M===1){if(Q.t>=240||(Q.t>30&&(IN[0].ok||IN[0].tap)))qzAsk(Q);return}
+    if(M===1){if(Q.t>30&&(IN[0].ok||IN[0].tap))qzAsk(Q);return}
     for(let p=0;p<2;p++)if(Q.t>30&&!Q.ready[p]&&(IN[p].ok||IN[p].tap||IN[p].key>=0)){Q.ready[p]=true;qzSE('qsel')}
     if(Q.ready[0]&&Q.ready[1]&&Q.t>40){qzAsk(Q)}return}
   if(Q.ph==='ask'){const k=qzK(Q);
@@ -728,15 +751,25 @@ function drawTitle(){const PS='Press Start 2P';qzBG(frame);
   // ゆな
   const k=1.5,bx=190,fy=238,hx=219;ctx.save();ctx.beginPath();ctx.rect(176,96,80,160);ctx.clip();ctx.translate(hx,fy-32+Math.sin(frame*0.06)*0.8);ctx.scale(1.25,1.25);drawChara(CHARA[0],'idle',0,(frame%180)<8,20,0.8);ctx.restore();
   ctx.save();ctx.translate(bx,fy);ctx.scale(k*1.18,k);qzBooth(0,0,false,CHARA[0]);ctx.restore()}
-function titleUpdate(){tT++;const s0=tSel;if(P.up||P.down)tSel=tSel?0:1;if(hover&&hover.mv){for(let i=0;i<2;i++)if(inRect(hover,TBTN[i]))tSel=i;hover.mv=0}if(tSel!==s0)sfx.sel();
+const IS_TOUCH=(matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;
+let tConf=0,tConfSel=0;const TCB=[{x:50,y:150,w:74,h:22},{x:132,y:150,w:74,h:22}];
+function drawTitleConfirm(){ctx.save();ctx.fillStyle='rgba(20,0,30,.65)';ctx.fillRect(0,0,256,256);ctx.restore();
+  R(26,72,204,112,C.ink);R(28,74,200,108,'#fff4fa');R(28,74,200,18,'#ff5a8a');hgTxt('ふたりで たいせん',128,87,11,'#ffffff','Mochiy Pop One');
+  ['ふたり用は スマホ・タブレットを','おいて むかいあって あそぶことを','想定しています。','このまま すすみますか？'].forEach((s,i)=>txt(s,128,108+i*12,10,i===3?'#e8407a':C.ink,'DotGothic16','center'));
+  ['すすむ','もどる'].forEach((s,i)=>{const B=TCB[i];arBtn(B.x,B.y,B.w,B.h,s,tConfSel===i||(hover&&inRect(hover,B)),10)})}
+function titleUpdate(){if(tConf){const s0=tConfSel;if(P.left||P.right)tConfSel^=1;if(hover&&hover.mv){for(let i=0;i<2;i++)if(inRect(hover,TCB[i]))tConfSel=i;hover.mv=0}if(tConfSel!==s0)sfx.sel();
+    let a=P.ok?tConfSel:-1;if(P.back)a=1;const tp=anyTap();if(tp)for(let i=0;i<2;i++)if(inRect(tp,TCB[i]))a=i;
+    if(a===0){tConf=0;sMode=2;state='setup';sSel=5;sfx.item()}else if(a===1){tConf=0;sfx.back()}return}
+  tT++;const s0=tSel;if(P.up||P.down)tSel=tSel?0:1;if(hover&&hover.mv){for(let i=0;i<2;i++)if(inRect(hover,TBTN[i]))tSel=i;hover.mv=0}if(tSel!==s0)sfx.sel();
   let pick=P.ok?tSel:-1;const tp=anyTap();if(tp)for(let i=0;i<2;i++)if(inRect(tp,TBTN[i]))pick=i;
+  if(pick===1&&!IS_TOUCH){tConf=1;tConfSel=0;sfx.item();return}
   if(pick>=0){sMode=pick+1;state='setup';sSel=5;if(sMode===1&&CFG.ty===3)CFG.ty=1;sfx.item()}}
 /* ---------- キャラ えらび ---------- */
 let cStep=0,cSel=0,cWait=0;
 const CCARD=[0,1,2,3].map(i=>({x:97+(i%2)*32,y:172+(i>>1)*32,w:30,h:30})),CBACK={x:4,y:5,w:40,h:15};
 const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0'];
 // かお（タイル用）：足もと位置を 頭の高さから きめる
-function drawFace(ci,B){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[ci]);
+function drawFace(ci,B,bg){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[ci]);
   const cx=B.x+B.w/2;
   if(ci<2){const s=1.15,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0),B.y+(ci?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
   else{ctx.translate(cx,B.y+B.h+(ci===3?-3:1));ctx.scale(0.48,0.48);drawChara(ci,'idle',0,false)}
@@ -778,7 +811,7 @@ function drawPlane(ax,ay){const a=frame-planeF;if(a<0||planeF<0)return;const D=P
   if(p<1)for(let i=1;i<=3;i++){const d=10+i*7,s=3-i*0.6;ctx.save();ctx.globalAlpha=0.7-i*0.18;ctx.fillStyle='#ffffff';ctx.fillRect(x-ux*d-s/2,y-uy*d-s/2,s,s);ctx.restore()} // ひこうきぐも
   ctx.save();ctx.translate(x+4,y+6);ctx.rotate(ang);ctx.globalAlpha=0.4;px('#000030');ctx.restore();
   ctx.save();ctx.translate(x,y);ctx.rotate(ang);px();ctx.restore()} // きめた ときの frame
-function drawCharaSel(){const PS='Press Start 2P',duo=sMode===2;
+function drawCharaSel(){if(sMode===1)return drawShopSel();const PS='Press Start 2P',duo=sMode===2;
   const g=ctx.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0a1060');g.addColorStop(1,'#1a2a90');ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
   ctx.save();ctx.globalAlpha=0.12;for(let i=0;i<8;i++){ctx.fillStyle='#ffffff';ctx.beginPath();const x=(i*37+frame*0.2)%300-20;ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x-30,256);ctx.lineTo(x-48,256);ctx.fill()}ctx.restore();
   // タイトル
@@ -808,13 +841,51 @@ function drawCharaSel(){const PS='Press Start 2P',duo=sMode===2;
   if(duo&&cStep){cur(CHARA[0],0,true);cur(cSel,1,(frame>>3)%4!==0)}else cur(cSel,0,(frame>>3)%4!==0);
   {const hs='タップで えらんで もういちど タップで けってい';ctx.font='7px "DotGothic16"';const hw=Math.ceil(ctx.measureText(hs).width);R(128-hw/2-4,242,hw+8,12,'rgba(0,0,40,.7)');txt(hs,128,251,7,'#c0c8ff','DotGothic16','center')}
   arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'もどる',hover&&inRect(hover,CBACK),8)}
-function charaUpdate(){if(cWait>0){if(frame-planeF===PLANE_D){planeStop(0.4);playSE('akiba',0.5)}if(--cWait===0){if(sMode===2&&cStep===0){cStep=1;cSel=CHARA[1]}else startQuiz(sMode)}return}
+function charaUpdate(){if(sMode===1)return shopUpdate();if(cWait>0){if(frame-planeF===PLANE_D){planeStop(0.4);playSE('akiba',0.5)}if(--cWait===0){if(sMode===2&&cStep===0){cStep=1;cSel=CHARA[1]}else startQuiz(sMode)}return}
   const s0=cSel;
   if(P.left||P.right)cSel=(cSel&2)|((cSel&1)^1);if(P.up||P.down)cSel=cSel^2;
   if(hover&&hover.mv){for(let i=0;i<4;i++)if(inRect(hover,CCARD[i]))cSel=i;hover.mv=0}if(cSel!==s0)sfx.sel();
   let pick=P.ok?cSel:-1,back=!!P.back;const tp=anyTap();if(tp){for(let i=0;i<4;i++)if(inRect(tp,CCARD[i])){if(cSel===i)pick=i;else{cSel=i;sfx.sel()}}if(inRect(tp,CBACK))back=true}
   if(back){if(cStep){cStep=0;cSel=CHARA[0];sfx.back()}else{state='setup';sSel=5;sfx.back()}return}
   if(pick>=0){cSel=pick;CHARA[cStep]=pick;LS.set('qiz48-chara',CHARA);sfx.item();cOK[cStep]=frame;cWait=PLANE_D+akibaFrames()+10;planeF=frame;planeStart();sfxPlane()}}
+/* ---------- ひとりようの キャラえらび（リスト画面） ---------- */
+const SP={pink:'#e67ca5',pale:'#fdeaf2',grey:'#c8c8c8',line:'#dcdcdc',ink:'#2a2a2a'};
+const SROW=[0,1,2,3].map(i=>({x:6,y:124+i*32,w:244,h:31})),SPILL={x:128,y:5,w:72,h:17},SMENU={x:206,y:0,w:50,h:25},STAB2={x:128,y:26,w:128,h:17},SDROP={x:8,y:48,w:240,h:19};
+let shopWait=0;
+function rrect(x,y,w,h,r,col,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  if(col){ctx.fillStyle=col;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function chevron(x,y,up,col){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();if(up){ctx.moveTo(x-5,y+3);ctx.lineTo(x,y-2);ctx.lineTo(x+5,y+3)}else{ctx.moveTo(x-5,y-2);ctx.lineTo(x,y+3);ctx.lineTo(x+5,y-2)}ctx.stroke();ctx.lineCap='butt'}
+function drawShopSel(){R(0,0,256,256,'#ffffff');
+  // ロゴ
+  ctx.save();ctx.font='16px "DotGothic16"';ctx.lineWidth=1;ctx.strokeStyle=SP.pink;ctx.strokeText('QIZ48',8,14);ctx.restore();txt('Quiz Entry',9,23,5,SP.pink,'Press Start 2P');
+  const hp=hover&&inRect(hover,SPILL);rrect(SPILL.x,SPILL.y,SPILL.w,SPILL.h,8.5,hp?'#d4608c':SP.pink);txt('せっていに もどる',SPILL.x+SPILL.w/2,SPILL.y+12,8,'#ffffff','Mochiy Pop One','center');
+  R(SMENU.x,SMENU.y,SMENU.w,SMENU.h,SP.pink);for(let i=0;i<3;i++)R(SMENU.x+14,SMENU.y+7+i*5,22,1,'#ffffff');
+  // タブ
+  R(0,26,128,17,SP.pink);txt('キャラから選択する',64,38,8,'#ffffff','Mochiy Pop One','center');
+  ctx.fillStyle=SP.pink;ctx.beginPath();ctx.moveTo(58,43);ctx.lineTo(70,43);ctx.lineTo(64,49);ctx.fill();
+  R(STAB2.x,STAB2.y,STAB2.w,STAB2.h,hover&&inRect(hover,STAB2)?'#b8b8b8':SP.grey);txt('もんだいから選択する',192,38,8,'#ffffff','Mochiy Pop One','center');
+  // プルダウン（いまの せってい）
+  rrect(SDROP.x,SDROP.y,SDROP.w,SDROP.h,4,'#ffffff',hover&&inRect(hover,SDROP)?SP.pink:'#bdbdbd');
+  txt(`${LV_NAME[CFG.lv]}（${N_OPT[CFG.n]}もん）${TY_NAME[CFG.ty]}`,14,61,10,SP.ink,'DotGothic16');
+  chevron(240,55,true,SP.ink);chevron(240,61,false,SP.ink);
+  // みだし
+  R(0,73,256,1,SP.pink);txt('ひとりで あそぶ',10,88,12,SP.pink,'Mochiy Pop One');txt('QIZ48 スタジオ',10,101,10,SP.pink,'Mochiy Pop One');R(0,106,256,1,SP.pink);
+  txt('キャラ',10,119,11,SP.pink,'Mochiy Pop One');for(let x=0;x<256;x+=4)R(x,122,2,1,SP.pink);
+  // リスト
+  SROW.forEach((B,i)=>{const on=cSel===i,done=shopWait>0&&on;
+    if(on)R(B.x,B.y,B.w,B.h,done&&(frame>>2)%2?'#ffd6e6':SP.pale);
+    drawFace(i,{x:B.x+6,y:B.y+3,w:26,h:26},'#f2f2f2');txt('©QIZ48',B.x+31,B.y+28,4,'#ffffff','DotGothic16','right');
+    const nm=CHARAS[i].name;txt(nm,B.x+44,B.y+20,nm.length>6?11:13,SP.ink,'DotGothic16');
+    if(done){rrect(B.x+B.w-62,B.y+8,46,15,7.5,SP.pink);txt('けってい！',B.x+B.w-39,B.y+19,8,'#ffffff','Mochiy Pop One','center')}
+    else chevron(B.x+B.w-12,B.y+B.h/2,on,on?SP.pink:'#555555');
+    R(B.x,B.y+B.h,B.w,1,SP.line)})}
+function shopUpdate(){if(shopWait>0){if(--shopWait===0)startQuiz(1);return}
+  const s0=cSel;if(P.up)cSel=(cSel+3)%4;if(P.down)cSel=(cSel+1)%4;
+  if(hover&&hover.mv){for(let i=0;i<4;i++)if(inRect(hover,SROW[i]))cSel=i;hover.mv=0}if(cSel!==s0)sfx.sel();
+  let pick=P.ok?cSel:-1,back=!!P.back;const tp=anyTap();
+  if(tp){for(let i=0;i<4;i++)if(inRect(tp,SROW[i])){if(cSel===i)pick=i;else{cSel=i;sfx.sel()}}if(inRect(tp,SPILL)||inRect(tp,STAB2)||inRect(tp,SDROP)||inRect(tp,SMENU))back=true}
+  if(back){state='setup';sSel=5;sfx.back();return}
+  if(pick>=0){cSel=pick;CHARA[0]=pick;LS.set('qiz48-chara',CHARA);sfx.item();shopWait=50}}
 /* ---------- せってい ---------- */
 const SROW_Y=[64,92,120],SBTN=[{x:44,y:186,w:168,h:24},{x:44,y:216,w:168,h:20}];
 const optOf=r=>r===0?['lv',LV_NAME]:r===1?['n',N_OPT.map(n=>n+'もん')]:['ty',TY_NAME];
@@ -841,7 +912,7 @@ function setupUpdate(){const s0=sSel;let cur=sSel===5?3:sSel;
   const tp=anyTap();if(tp){for(let r=0;r<3;r++){const y=SROW_Y[r];if(tp.y>=y-4&&tp.y<y+26&&tp.x>=18&&tp.x<240){sSel=r;setVal(r,tp.x>=92&&tp.x<140?-1:1)}}
     for(let i=0;i<2;i++)if(inRect(tp,SBTN[i]))act=i?'back':'start'}
   if(act==='back'){state='title';sfx.back();return}
-  if(act==='start'){state='chara';cStep=0;cSel=CHARA[0];cWait=0;cOK=[-99,-99];planeF=-999;sfx.item()}}
+  if(act==='start'){state='chara';shopWait=0;cStep=0;cSel=CHARA[0];cWait=0;cOK=[-99,-99];planeF=-999;sfx.item()}}
 function startQuiz(mode){G=qzNew(mode);state='quiz';sfx.start();setDuo(mode===2);pauseBtn.hidden=false}
 function toTitle(){state='title';G=null;setDuo(false);pauseBtn.hidden=true;qzLoop(null);sfx.back()}
 /* ---------- クイズの 進行 ---------- */
@@ -866,7 +937,7 @@ function update(){pollPad();
   if(state==='title')titleUpdate();else if(state==='chara')charaUpdate();else if(state==='setup')setupUpdate();else if(state==='quiz')quizUpdate();
   clearInput();frame++}
 function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
-  if(state==='title')drawTitle();else if(state==='chara')drawCharaSel();else if(state==='setup')drawSetup();
+  if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='chara')drawCharaSel();else if(state==='setup')drawSetup();
   else{qzDraw(G,0);if(G.pause)drawPause(G,0);
     if(G.mode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;qzDraw(G,1);if(G.pause)drawPause(G,1);ctx=ctx1}}}
 let last=0,acc=0;const STEP=1000/60;
