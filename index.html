@@ -125,7 +125,9 @@ function cPos(e,c){const r=c.getBoundingClientRect();let x=(e.clientX-r.left)/r.
 for(const[c,pl]of[[cv,0],[cv2,1]]){
   c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const q=cPos(e,c);hover={pl,x:q.x,y:q.y,mv:1}});
-  c.addEventListener('pointerleave',()=>{hover=null});}
+  c.addEventListener('pointerleave',()=>{hover=null});
+  // Xにシェア：スマホの 共有は タップを はなした ときに よぶ ひつようが ある
+  c.addEventListener('pointerup',e=>{if(state!=='quiz'||!G||G.ph!=='result'||G.t<=RVEND||G.pause)return;const p=G.mode===2?pl:0;if(G.rv[p])return;if(inRect(cPos(e,c),RBTN[3]))doShare(G)});}
 addEventListener('contextmenu',e=>{if(MOB())e.preventDefault()});
 const pauseBtn=document.getElementById('pauseBtn');let pauseReq=false;
 pauseBtn.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();pauseReq=true;pauseBtn.blur()});pauseBtn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();e.stopPropagation();pauseReq=true}});
@@ -390,7 +392,7 @@ function qzNew(mode){const n=N_OPT[CFG.n],ty=CFG.ty,lv=CFG.lv,kinds=[];
   const sigs=new Set(),gen=(f)=>{let g=null;for(let i=0;i<8;i++){g=f(lv);if(g&&!sigs.has(g.sig))break}if(g)sigs.add(g.sig);return g};
   const list=kinds.map(k=>{if(k==='4'||k==='hy')return{k,q:Q4[a.pop()]};if(k==='ox')return{k,q:QOX[b.pop()]};if(k==='num')return{k,q:NUMQ[c.pop()]};
     const g=k==='ord'?gen(genOrd):gen(genMat);return g?{k,q:g}:{k:'4',q:Q4[pickQ('4',3,1)[0]]}});
-  return{mode,n,cfg:Object.assign({},CFG),list,i:0,ph:'intro',t:0,time:0,sel:[0,0],pick:[-1,-1],at:[0,0],val:[null,null],cur:[0,0],okNow:[false,false],res:[[],[]],ok:[0,0],score:[0,0],gain:[0,0],fast:[false,false],ready:[false,false],rSel:[0,0],cache:{},pause:false,pSel:0}}
+  return{mode,n,cfg:Object.assign({},CFG),list,i:0,ph:'intro',t:0,time:0,sel:[0,0],pick:[-1,-1],at:[0,0],val:[null,null],cur:[0,0],okNow:[false,false],res:[[],[]],ok:[0,0],score:[0,0],gain:[0,0],fast:[false,false],ready:[false,false],rSel:[0,0],cache:{},pause:false,pSel:0,log:[],rv:[null,null],shareFiles:null,shareMsg:null}}
 const qzK=Q=>Q.list[Q.i]?Q.list[Q.i].k:'4';
 const qzQ=Q=>Q.list[Q.i].q,qzOX=Q=>qzK(Q)==='ox',qzNc=Q=>qzOX(Q)?2:4,qzAns=Q=>{const q=qzQ(Q);return qzOX(Q)?(q[1]?0:1):q[5]};
 const qzTmax=Q=>({ox:QZ_TOX,num:QZ_TNUM,ord:QZ_TORD,mat:QZ_TMAT,hy:HY_WAIT})[qzK(Q)]||QZ_T4;
@@ -408,10 +410,11 @@ function qzIsOK(Q,p){const it=Q.list[Q.i],q=it.q,v=Q.val[p];if(Q.pick[p]<0)retur
   if(it.k==='ord')return v.join()===q.ans.join();
   if(it.k==='mat')return v.p.every((r,i)=>r===q.ans[i]);
   return Q.pick[p]===qzAns(Q)}
-function qzJudge(Q){Q.ph='judge';Q.t=0;Q.ready=[false,false];let any=false,first=-1;
+function qzJudge(Q){const lgA=[0,1].map(p=>p<Q.mode?ansOf(Q,p):null);Q.ph='judge';Q.t=0;Q.ready=[false,false];let any=false,first=-1;
   for(let p=0;p<Q.mode;p++){const ok=qzIsOK(Q,p);Q.okNow[p]=ok;Q.res[p].push(ok);Q.gain[p]=0;Q.fast[p]=false;if(ok){Q.ok[p]++;any=true;Q.gain[p]=10;if(first<0||Q.at[p]<Q.at[first])first=p}}
   if(Q.mode===2){for(let p=0;p<2;p++)if(Q.okNow[p]&&Q.at[p]===Q.at[first]){Q.gain[p]+=5;Q.fast[p]=true}Q.score[0]+=Q.gain[0];Q.score[1]+=Q.gain[1]}
   else Q.score[0]=Q.ok[0];
+  {const it=Q.list[Q.i];Q.log.push({k:it.k,q:it.q,a:lgA,ok:Q.okNow.slice()})}
   qzSE(any?'qok':'qng')}
 function qzNext(Q){Q.i++;Q.cache={};if(Q.i<Q.list.length){qzAsk(Q);return}
   Q.ph='result';Q.t=0;Q.rSel=[0,0];
@@ -419,7 +422,8 @@ function qzNext(Q){Q.i++;Q.cache={};if(Q.i<Q.list.length){qzAsk(Q);return}
   qzSE('qend')}
 const RV0=142,RVD=32,RVN=4,RVEND=RV0+RVN*RVD+12; // けっか：カンカンカンの あと 1こずつ ドンッ
 function sfxDon(){tone(110,0.45,'sine',0.55,0,0.45);tone(220,0.12,'triangle',0.25,0,0.5);drumNoise(0.16,0.35,'lowpass',500,0);drumNoise(0.05,0.15,'highpass',2500,0)}
-const RBTN=[{x:30,y:212,w:94,h:22},{x:132,y:212,w:94,h:22}]; // けっか: もういちど / タイトルへ
+const RBTN=[{x:30,y:214,w:94,h:22},{x:132,y:214,w:94,h:22},{x:30,y:190,w:94,h:19},{x:132,y:190,w:94,h:19}]; // けっか: もういちど / タイトルへ / ふりかえり / Xにシェア
+const RLAB=['もういちど','タイトルへ','ふりかえり','Xにシェア'];
 /* ----- 入力: 4択・○× ----- */
 function choiceInput(Q,p,I,guard=12){const n=qzNc(Q),s0=Q.sel[p];
   if(qzOX(Q)){if(I.left||I.up)Q.sel[p]=0;if(I.right||I.down)Q.sel[p]=1}else{if(I.up)Q.sel[p]=(s0+n-1)%n;if(I.down)Q.sel[p]=(s0+1)%n}
@@ -505,9 +509,102 @@ function qzStep(Q,IN){Q.t++;const M=Q.mode;
     if(Q.t>RV0+8&&Q.t<RVEND-12&&(IN[0].ok||IN[0].tap||(M===2&&(IN[1].ok||IN[1].tap)))){Q.t=RVEND-12;sfxDon()} // タップで のこりを いっきに
     if(Q.t===RVEND)qzSE(M===2?'qrhigh':Q.ok[0]>=Q.n?'qrall':!Q.ok[0]?'qrzero':Q.pass?'qrhigh':'qrlow');
     if(Q.t<=RVEND)return;
-    for(let p=0;p<M;p++){const I=IN[p],s0=Q.rSel[p];if(I.left)Q.rSel[p]=0;if(I.right)Q.rSel[p]=1;if(Q.rSel[p]!==s0)sfx.sel();
-      if(I.tap){for(let k=0;k<2;k++)if(inRect(I.tap,RBTN[k]))return k?'title':'retry'}
-      if(I.ok)return Q.rSel[p]?'title':'retry'}}}
+    if(Q.t===RVEND+40)prepShare(Q);
+    for(let p=0;p<M;p++){const I=IN[p];if(Q.rv[p]){reviewStep(Q,p,I);continue}const s0=Q.rSel[p];
+      if(I.left||I.right)Q.rSel[p]^=1;if(I.up||I.down)Q.rSel[p]^=2;if(Q.rSel[p]!==s0)sfx.sel();
+      let a=-1;if(I.tap){for(let k=0;k<4;k++)if(inRect(I.tap,RBTN[k]))a=k}if(I.ok)a=Q.rSel[p];
+      if(a===0)return 'retry';if(a===1)return 'title';if(a===2){Q.rv[p]={sel:0,top:0,det:false};sfx.item()}
+      if(a===3&&I.ok&&!I.tap)doShare(Q)}}}
+/* ---------- ふりかえり と Xシェア ---------- */
+function ansOf(Q,p){const it=Q.list[Q.i],v=Q.val[p];if(Q.pick[p]<0)return null;
+  if(it.k==='num')return v===''||v==null?null:String(v);if(it.k==='ord')return v.slice();if(it.k==='mat')return v.p.slice();return Q.pick[p]}
+const LG={
+  qt:e=>e.k==='ord'||e.k==='mat'?e.q.t:e.q[0],
+  right:e=>{const q=e.q;if(e.k==='ox')return q[1]?'○':'×';if(e.k==='num')return q[2]+fmtN(q[1])+q[3];
+    if(e.k==='ord')return q.ans.map(i=>q.items[i]).join(' → ');if(e.k==='mat')return q.L.map((l,i)=>l+'─'+q.R[q.ans[i]]).join(' ／ ');return 'ABCD'[q[5]]+' '+q[1+q[5]]},
+  mine:(e,p)=>{const q=e.q,a=e.a[p];if(a==null)return 'こたえなし';if(e.k==='ox')return a?'×':'○';if(e.k==='num')return q[2]+fmtN(Number(a))+q[3];
+    if(e.k==='ord')return a.length?a.map(i=>q.items[i]).join(' → '):'こたえなし';if(e.k==='mat')return q.L.map((l,i)=>l+'─'+(a[i]>=0?q.R[a[i]]:'？')).join(' ／ ');return 'ABCD'[a]+' '+q[1+a]},
+  ex:e=>{const q=e.q;if(e.k==='ox')return q[2]||'';if(e.k==='num')return q[4]||'';if(e.k==='ord')return q.ans.map(i=>q.items[i]+'（'+q.notes[i]+'）').join('、');if(e.k==='mat')return '';return q[6]||''}};
+// 文字を 折りかえす（はみでたら …）
+function wrapL(s,w,size,font,maxL){ctx.font=`${size}px "${font}"`;let L=qzWrap(String(s),w);if(maxL&&L.length>maxL){L=L.slice(0,maxL);let t=L[maxL-1];while(t&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);L[maxL-1]=t+'…'}return L}
+const RV_ROW=22,RV_N=8,RVB={up:{x:214,y:38,w:26,h:84},dn:{x:214,y:130,w:26,h:84},back:{x:68,y:222,w:120,h:20},prev:{x:14,y:222,w:62,h:20},ret:{x:97,y:222,w:62,h:20},next:{x:180,y:222,w:62,h:20}};
+function rvRowRect(i,top){return{x:12,y:38+(i-top)*RV_ROW,w:198,h:RV_ROW-2}}
+function drawReview(Q,pl){const R2=Q.rv[pl],L=Q.log,M=Q.mode,PS='Press Start 2P';
+  qzRound(8,6,240,244,10,'rgba(255,255,255,.97)');
+  if(!R2.det){hgTxt('ふりかえり',128,27,13,'#ff5a8a','Mochiy Pop One');
+    txt((M===2?'あなた ':'')+Q.ok[pl]+'/'+Q.n,236,27,8,'#8a5a8a',PS,'right');
+    for(let i=R2.top;i<Math.min(L.length,R2.top+RV_N);i++){const e=L[i],B=rvRowRect(i,R2.top),ok=e.ok[pl],on=R2.sel===i;
+      qzRound(B.x,B.y,B.w,B.h,5,on?'#ffe0ee':'#f6eef4');if(on){ctx.strokeStyle='#ff5a8a';ctx.lineWidth=1.2;ctx.strokeRect(B.x+0.5,B.y+0.5,B.w-1,B.h-1)}
+      circ(B.x+10,B.y+B.h/2,7,ok?'#ff5a8a':'#7a8ad8');txt(ok?'○':'×',B.x+10,B.y+B.h/2+4,10,'#ffffff','Mochiy Pop One','center');
+      txt('Q'+(i+1),B.x+21,B.y+14,7,'#8a5a8a',PS);
+      const s=wrapL(LG.qt(e),B.w-50,9,'DotGothic16',1)[0]||'';txt(s,B.x+46,B.y+14,9,'#3a1a3a')}
+    const canUp=R2.top>0,canDn=R2.top+RV_N<L.length;
+    [['up','▲',canUp],['dn','▼',canDn]].forEach(([k,s,en])=>{const B=RVB[k];qzRound(B.x,B.y,B.w,B.h,5,en?'#ff9cc8':'#eadcea');txt(s,B.x+B.w/2,B.y+B.h/2+4,11,en?'#ffffff':'#c8b8c8','DotGothic16','center')});
+    const B=RVB.back;arBtn(B.x,B.y,B.w,B.h,'けっかに もどる',hover&&hover.pl===pl&&inRect(hover,B),9);return}
+  const i=R2.sel,e=L[i],ok=e.ok[pl];let y=26;
+  circ(26,20,9,ok?'#ff5a8a':'#7a8ad8');txt(ok?'○':'×',26,25,12,'#ffffff','Mochiy Pop One','center');
+  txt('Q'+(i+1)+' / '+L.length,40,25,9,'#8a5a8a',PS);
+  y=38;for(const s of wrapL(LG.qt(e),224,10,'DotGothic16',5)){txt(s,16,y,10,'#3a1a3a');y+=13}
+  R(16,y-6,224,1,'#f0c0d8');y+=6;
+  const who=M===2?[[pl,'あなた'],[1-pl,'あいて']]:[[0,'あなた']];
+  for(const[p,lab]of who){const good=e.ok[p];for(const[j,s]of wrapL(lab+'：'+LG.mine(e,p)+(M===2?(good?'（せいかい）':'（まちがい）'):''),224,9,'DotGothic16',3).entries()){txt(s,16,y,9,good?'#3a8a5a':'#d83a5a');y+=12}}
+  for(const s of wrapL('こたえ：'+LG.right(e),224,10,'Mochiy Pop One',3)){txt(s,16,y+2,10,'#e8407a','Mochiy Pop One');y+=14}
+  const ex=LG.ex(e);if(ex){R(16,y-2,224,1,'#f0c0d8');y+=10;const n=Math.max(1,Math.floor((214-y)/11));for(const s of wrapL(ex,224,8,'DotGothic16',n)){txt(s,16,y,8,'#5a3a5a');y+=11}}
+  const hv=k=>hover&&hover.pl===pl&&inRect(hover,RVB[k]);
+  arBtn(RVB.prev.x,RVB.prev.y,RVB.prev.w,RVB.prev.h,'← まえ',hv('prev')&&i>0,9);arBtn(RVB.ret.x,RVB.ret.y,RVB.ret.w,RVB.ret.h,'いちらん',hv('ret'),9);arBtn(RVB.next.x,RVB.next.y,RVB.next.w,RVB.next.h,'つぎ →',hv('next')&&i<L.length-1,9)}
+function reviewStep(Q,p,I){const R2=Q.rv[p],n=Q.log.length,fix=()=>{if(R2.sel<R2.top)R2.top=R2.sel;if(R2.sel>=R2.top+RV_N)R2.top=R2.sel-RV_N+1;R2.top=Math.max(0,Math.min(R2.top,Math.max(0,n-RV_N)))};
+  const tp=I.tap;
+  if(!R2.det){const s0=R2.sel;if(I.up)R2.sel=Math.max(0,R2.sel-1);if(I.down)R2.sel=Math.min(n-1,R2.sel+1);if(R2.sel!==s0){fix();sfx.sel()}
+    if(tp){if(inRect(tp,RVB.up)&&R2.top>0){R2.top=Math.max(0,R2.top-RV_N);sfx.sel()}else if(inRect(tp,RVB.dn)&&R2.top+RV_N<n){R2.top=Math.min(n-RV_N,R2.top+RV_N);sfx.sel()}
+      else if(inRect(tp,RVB.back)){Q.rv[p]=null;sfx.back();return}
+      else for(let i=R2.top;i<Math.min(n,R2.top+RV_N);i++)if(inRect(tp,rvRowRect(i,R2.top))){R2.sel=i;R2.det=true;sfx.item()}}
+    if(I.ok){R2.det=true;sfx.item()}else if(I.del||I.back){Q.rv[p]=null;sfx.back()}return}
+  let go=0;if(I.left)go=-1;if(I.right)go=1;
+  if(tp){if(inRect(tp,RVB.prev))go=-1;else if(inRect(tp,RVB.next))go=1;else if(inRect(tp,RVB.ret)){R2.det=false;fix();sfx.back();return}}
+  if(I.ok||I.del||I.back){R2.det=false;fix();sfx.back();return}
+  if(go&&R2.sel+go>=0&&R2.sel+go<n){R2.sel+=go;fix();sfx.sel()}}
+// ---- シェア用の 画像 ----
+function dataURLtoFile(u,name){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new File([a],name,{type:'image/png'})}
+function shotResult(Q){const S=4,c=document.createElement('canvas');c.width=256*S;c.height=256*S;const g=c.getContext('2d'),old=ctx,ot=Q.t,orv=Q.rv;
+  ctx=g;g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;Q.shot=true;Q.t=RVEND+600;Q.rv=[null,null];
+  try{qzDraw(Q,0);ctx.save();ctx.setTransform(S,0,0,S,0,0);
+    const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'')+'・'+Q.n+'もん';
+    if(Q.mode===1){drawFace(CHARA[0],{x:44,y:186,w:44,h:44});R(44,186,44,1,'#e0c8d8');txt('キャラ：'+CHARAS[CHARA[0]].name,98,204,10,'#3a1a3a','Mochiy Pop One');txt(cf,98,222,9,'#8a5a8a')}
+    else{drawFace(CHARA[0],{x:28,y:194,w:36,h:36});drawFace(CHARA[1],{x:192,y:194,w:36,h:36});txt('1P '+CHARAS[CHARA[0]].name,70,212,8,PCOL[0],'Mochiy Pop One');txt(CHARAS[CHARA[1]].name+' 2P',186,226,8,PCOL[1],'Mochiy Pop One','right');txt(cf,128,240,8,'#8a5a8a','DotGothic16','center')}
+txt('#QIZ48  kouno960.github.io/qiz',128,252,7,'#ffffff','DotGothic16','center');ctx.restore()}finally{ctx=old;Q.shot=false;Q.t=ot;Q.rv=orv}
+  return c.toDataURL('image/png')}
+function shotQuiz(Q){const W=1080,P=48,M=Q.mode,old=ctx,c0=document.createElement('canvas');c0.width=W;c0.height=10;
+  const plan=(g,draw)=>{ctx=g;let y=0;const T=(s,x,yy,size,col,font,al)=>{if(draw){g.font=`${size}px "${font}"`;g.textAlign=al||'left';g.fillStyle=col;g.fillText(s,x,yy)}};
+    if(draw){g.fillStyle='#fff6fb';g.fillRect(0,0,W,g.canvas.height);g.fillStyle='#ff5a8a';g.fillRect(0,0,W,150)}
+    T('QIZ48  ふりかえり',P,70,48,'#ffffff','Mochiy Pop One');
+    T(LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'')+'・'+Q.n+'もん   '+(M===2?'1P '+Q.score[0]+'てん  vs  2P '+Q.score[1]+'てん':'せいかい '+Q.ok[0]+'/'+Q.n),P,122,30,'#ffffff','DotGothic16');
+    y=200;
+    Q.log.forEach((e,i)=>{const top=y-44;
+      const qL=wrapL(LG.qt(e),W-P*2-90,32,'DotGothic16',4);
+      const lines=[];for(let p=0;p<M;p++){const lab=M===2?(p?'2P':'1P'):'あなた';wrapL(lab+'：'+LG.mine(e,p)+(M===2?(e.ok[p]?'（せいかい）':'（まちがい）'):''),W-P*2-90,28,'DotGothic16',3).forEach(s=>lines.push([s,e.ok[p]?'#2a8a5a':'#d83a5a','DotGothic16',28]))}
+      wrapL('こたえ：'+LG.right(e),W-P*2-90,28,'Mochiy Pop One',3).forEach(s=>lines.push([s,'#e8407a','Mochiy Pop One',28]));
+      const h=qL.length*42+lines.length*38+40;
+      if(draw){g.fillStyle='#ffffff';g.beginPath();g.roundRect?g.roundRect(P-16,top,W-P*2+32,h,18):g.rect(P-16,top,W-P*2+32,h);g.fill();
+        const ok=M===1?e.ok[0]:null;g.fillStyle=ok===null?'#ff9cc8':ok?'#ff5a8a':'#7a8ad8';g.beginPath();g.arc(P+28,top+44,28,0,7);g.fill();
+        T(M===1?(ok?'○':'×'):'Q',P+28,top+56,34,'#ffffff','Mochiy Pop One','center');T('Q'+(i+1),P+28,top+104,24,'#8a5a8a','DotGothic16','center')}
+      let yy=top+52;qL.forEach(s=>{T(s,P+80,yy,32,'#3a1a3a','DotGothic16');yy+=42});yy+=6;
+      lines.forEach(([s,col,f,sz])=>{T(s,P+80,yy,sz,col,f);yy+=38});
+      y=top+h+24+44});
+    T('#QIZ48  https://kouno960.github.io/qiz/',W/2,y-10,28,'#8a5a8a','DotGothic16','center');
+    return y+30};
+  let H;try{H=plan(c0.getContext('2d'),false)}finally{ctx=old}
+  const c=document.createElement('canvas');c.width=W;c.height=Math.min(H,15000);
+  try{plan(c.getContext('2d'),true)}finally{ctx=old}
+  return c.toDataURL('image/png')}
+function shareText(Q){const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'');
+  return (Q.mode===2?`QIZ48 ふたりで たいせん！ 1P ${Q.score[0]}てん vs 2P ${Q.score[1]}てん（${cf}・${Q.n}もん）`:`QIZ48 で ${Q.ok[0]}/${Q.n}もん せいかい！（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
+function prepShare(Q){if(Q.shareFiles)return Q.shareFiles;try{Q.shareFiles=[dataURLtoFile(shotResult(Q),'qiz48_result.png'),dataURLtoFile(shotQuiz(Q),'qiz48_quiz.png')]}catch(e){Q.shareFiles=null}return Q.shareFiles}
+function doShare(Q){const files=prepShare(Q),text=shareText(Q);
+  try{if(files&&navigator.canShare&&navigator.canShare({files})){navigator.share({files,text}).catch(()=>{});Q.shareMsg=['シェア画面を ひらいたよ',frame];return}}catch(e){}
+  // PCなど：画像を ほぞんして、Xの 投稿画面を ひらく
+  try{if(files)files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()})}catch(e){}
+  try{window.open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank')}catch(e){}
+  Q.shareMsg=['がぞうを ほぞんしたよ。Xに つけてね',frame]}
 /* ---------- クイズの 画面 ---------- */
 const QZ_KIN='、。，．・：；？！?!ー～〜」』）〕】’”ぁぃぅぇぉっゃゅょァィゥェォッャュョ…';
 function qzWrap(s,w){const out=[];let ln='';const tk=String(s).match(/[A-Za-z0-9'’&.,:\-]+|[\s\S]/gu)||[];
@@ -669,6 +766,7 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
         txt(p===pl?'あなた':'あいて',x,185,10,r?'#ffffff':'#8a5a8a','Mochiy Pop One','center');txt(r?'じゅんび OK!':'まってるよ',x,199,9,r?'#ffffff':'#8a5a8a','DotGothic16','center')}
       if(t>30)blink(240,Q.ready[pl]?'あいてを まってね…':'〔クリックか キーで じゅんび OK｜タップで じゅんび OK〕',11)}
     ctx.textAlign='left';ctx.restore();return}
+  if(Q.ph==='result'&&Q.rv&&Q.rv[pl]){drawReview(Q,pl);ctx.textAlign='left';ctx.restore();return}
   if(Q.ph==='result'){outlineText('QIZ48',22,14,'#ffcf3a',C.ink,PS);qzRound(16,36,224,208,10,'rgba(255,255,255,.95)');
     hgTxt('けっか',128,56,13,M===2?me:'#ff5a8a','Mochiy Pop One');
     const pop=(i,cx,cy,fn)=>{const a=t-(RV0+i*RVD);if(a<0)return;const s=a<9?1+1.2*(1-a/9)**2:1;ctx.save();
@@ -680,13 +778,14 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
       const msg=r>=1?'パーフェクト！':r>=0.8?'すごい！ ファンの かがみ！':r>=0.7?'なかなかの ものしり！':r>=0.4?'もうすこし！':'つぎは がんばろう！';
       pop(2,128,y-5,()=>hgTxt(msg,128,y,13,r>=0.7?'#ffcf3a':'#7a8ad8','Mochiy Pop One'));
       pop(3,128,y+15,()=>txt(Q.newBest&&(frame>>4)%2?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0)+'/'+Q.n,128,y+18,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'))}
-    else{const a=Q.score[pl],b=Q.score[op],w=a>b?'かち！':a<b?'まけ…':'ひきわけ';
-      [[pl,76],[op,180]].forEach(([p,x],j)=>pop(j,x,128,()=>{txt(p===pl?'あなた':'あいて',x,108,10,PCOL[p],'Mochiy Pop One','center');
+    else{const a=Q.score[pl],b=Q.score[op],w=Q.shot?(a>b?'1Pの かち！':a<b?'2Pの かち！':'ひきわけ'):a>b?'かち！':a<b?'まけ…':'ひきわけ';
+      [[pl,76],[op,180]].forEach(([p,x],j)=>pop(j,x,128,()=>{txt(Q.shot?(p?'2P':'1P'):p===pl?'あなた':'あいて',x,108,10,PCOL[p],'Mochiy Pop One','center');
         txt(String(Q.score[p]),x,132,18,PCOL[p],PS,'center');txt('てん',x+(String(Q.score[p]).length*9)+12,132,9,'#8a5a8a','DotGothic16','center');
         txt('せいかい '+Q.ok[p]+'/'+Q.n,x,148,10,C.ink,'DotGothic16','center')}));
       R(128,100,1,52,'#f0c0d8');pop(2,128,176,()=>resDots(Q.res[pl],Q.n,170,11));
       pop(3,128,80,()=>hgTxt(w,128,86,20,a>b?'#ffcf3a':a<b?'#7a8ad8':'#ff9cc8','Mochiy Pop One'))}
-    if(t>RVEND){for(let k=0;k<2;k++){const b=RBTN[k],on=Q.rSel[pl]===k||(hover&&hover.pl===pl&&inRect(hover,b));arBtn(b.x,b.y,b.w,b.h,k?'タイトルへ':'もういちど',on,10)}}
+    if(t>RVEND&&!Q.shot){for(let k=0;k<4;k++){const b=RBTN[k],on=Q.rSel[pl]===k||(hover&&hover.pl===pl&&inRect(hover,b));arBtn(b.x,b.y,b.w,b.h,RLAB[k],on,k>1?9:10)}
+      if(Q.shareMsg&&frame-Q.shareMsg[1]<180){qzRound(40,160,176,22,8,'rgba(30,10,40,.85)');txt(Q.shareMsg[0],128,175,9,'#ffffff','DotGothic16','center')}}
     ctx.textAlign='left';ctx.restore();return}
   const k=qzK(Q),ph=Q.ph,mine=Q.pick[pl],locked=ph==='ask'&&mine>=0&&k!=='hy',H=Q.hy;
   if(!(k==='ord'||k==='mat')||(ph==='judge'&&t>=24))qzYuna(Q,pl,ph,t);
@@ -921,14 +1020,14 @@ function quizUpdate(){const Q=G;
     let pick=P.ok?Q.pSel:-1;if(P.esc||P.back||pauseReq)pick=0;for(const tp of taps)for(let i=0;i<2;i++)if(inRect(tp,PBTN[i]))pick=i;if(padP2.ok)pick=Q.pSel;
     if(pick===0){Q.pause=false;sfx.sel()}else if(pick===1)toTitle();return}
   if((P.esc||pauseReq||padP2.esc)&&Q.ph!=='result'){Q.pause=true;Q.pSel=0;sfx.sel();return}
-  if(Q.mode===1&&P.back&&(Q.ph==='intro'||Q.ph==='result')){toTitle();return}
+  if(Q.mode===1&&P.back&&(Q.ph==='intro'||Q.ph==='result')&&!(Q.rv&&Q.rv[0])){toTitle();return}
   const kk=qzK(Q),numMode=Q.ph==='ask'&&(kk==='num'||kk==='ord'||kk==='mat');
   const IN=[0,1].map(p=>{const src=p===0?P:padP2;return{up:src.up,down:src.down,left:src.left,right:src.right,ok:src.ok&&!(p===0&&P.enter&&kk==='num')||keyOk[p]&&Q.mode===2&&Q.ph!=='ask',tap:tapOf(Q.mode===1?(taps.length?taps[0].pl:0):p),
-    key:numMode?-1:Q.mode===2?keyAns[p]:(keyAns[0]>=0?keyAns[0]:-1),typed:p===0&&Q.mode===1?typed:[],del:src.back&&Q.ph==='ask',enter:p===0&&P.enter}});
+    key:numMode?-1:Q.mode===2?keyAns[p]:(keyAns[0]>=0?keyAns[0]:-1),typed:p===0&&Q.mode===1?typed:[],del:src.back&&Q.ph==='ask',back:src.back,enter:p===0&&P.enter}});
   if(Q.mode===1&&!numMode&&keyAns[0]<0&&keyAns[1]>=0)IN[0].key=keyAns[1];
   if(Q.mode===1&&Q.ph!=='ask'&&keyOk[0]|keyOk[1])IN[0].ok=true;
   if(hover&&hover.mv&&Q.ph==='ask'&&Q.mode===1&&(kk==='4'||kk==='ox'||(kk==='hy'&&Q.hy.buzz===0))){const k=qzHit(Q,hover);if(k>=0&&k!==Q.sel[0]&&Q.pick[0]<0){Q.sel[0]=k;qzSE('qsel')}hover.mv=0}
-  if(hover&&hover.mv&&Q.ph==='result'){for(let k=0;k<2;k++)if(inRect(hover,RBTN[k]))Q.rSel[hover.pl]=k;hover.mv=0}
+  if(hover&&hover.mv&&Q.ph==='result'){if(!Q.rv[hover.pl])for(let k=0;k<4;k++)if(inRect(hover,RBTN[k]))Q.rSel[hover.pl]=k;hover.mv=0}
   const r=qzStep(Q,IN);
   if(r==='retry'){G=qzNew(Q.mode);sfx.start()}else if(r==='title')toTitle()}
 
@@ -943,7 +1042,7 @@ function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabl
 let last=0,acc=0;const STEP=1000/60;
 function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;acc+=Math.min(250,ts-last);last=ts;
   let n=0;while(acc>=STEP&&n<8){update();acc-=STEP;n++}if(n){draw();qzSndSync()}musicTick()}
-window.__qiz={get state(){return state},get G(){return G},CFG,start:m=>startQuiz(m)};
+window.__qiz={get state(){return state},get G(){return G},CFG,start:m=>startQuiz(m),shots:()=>[shotResult(G),shotQuiz(G)]};
 /* Webフォントの 文字が あとから とどいたら、測りなおす */
 try{document.fonts.addEventListener('loadingdone',()=>{if(G)G.cache={}})}catch(e){}
 resize();requestAnimationFrame(loop);
