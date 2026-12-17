@@ -102,7 +102,7 @@ let taps=[],keyAns=[-1,-1],keyOk=[0,0],padP2={},hover=null,typed=[];
 const kmap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyZ:'ok',Space:'ok',Enter:'ok',NumpadEnter:'ok',KeyX:'back',Backspace:'back',Escape:'esc',KeyP:'esc'};
 const dmap={Digit1:[0,0],Digit2:[0,1],Digit3:[0,2],Digit4:[0,3],Numpad1:[0,0],Numpad2:[0,1],Numpad3:[0,2],Numpad4:[0,3],Digit7:[1,0],Digit8:[1,1],Digit9:[1,2],Digit0:[1,3],Numpad7:[1,0],Numpad8:[1,1],Numpad9:[1,2],Numpad0:[1,3]};
 function toggleFull(){try{if(document.fullscreenElement)document.exitFullscreen();else{const r=document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}}catch(e){}}
-addEventListener('keydown',e=>{initAudio();
+addEventListener('keydown',e=>{if(SHB){if(e.key==='Escape'){e.preventDefault();closeShareBox()}return}initAudio();
   if(e.code==='KeyM'&&!e.repeat){toggleMute();return}
   if(e.code==='KeyF'&&!e.repeat){toggleFull();return}
   const dg=/^(Digit|Numpad)([0-9])$/.exec(e.code);if(dg){e.preventDefault();if(!e.repeat)typed.push(dg[2])}
@@ -600,12 +600,58 @@ function shotQuiz(Q){const W=1080,P=48,M=Q.mode,old=ctx,c0=document.createElemen
 function shareText(Q){const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'');
   return (Q.mode===2?`QIZ48 ふたりで たいせん！ 1P ${Q.score[0]}てん vs 2P ${Q.score[1]}てん（${cf}・${Q.n}もん）`:`QIZ48 で ${Q.ok[0]}/${Q.n}もん せいかい！（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
 function prepShare(Q){if(Q.shareFiles)return Q.shareFiles;try{Q.shareFiles=[dataURLtoFile(shotResult(Q),'qiz48_result.png'),dataURLtoFile(shotQuiz(Q),'qiz48_quiz.png')]}catch(e){Q.shareFiles=null}return Q.shareFiles}
+const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function doShare(Q){const files=prepShare(Q),text=shareText(Q);
+  if(!IS_MOBILE){openShareBox(Q,files,text);return}
   try{if(files&&navigator.canShare&&navigator.canShare({files})){navigator.share({files,text}).catch(()=>{});Q.shareMsg=['シェア画面を ひらいたよ',frame];return}}catch(e){}
-  // PCなど：画像を ほぞんして、Xの 投稿画面を ひらく
-  try{if(files)files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()})}catch(e){}
-  try{window.open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank')}catch(e){}
-  Q.shareMsg=['がぞうを ほぞんしたよ。Xに つけてね',frame]}
+  openShareBox(Q,files,text)}
+/* ----- PC用 シェア画面（がぞうを コピー・ほぞんして Xに はる） ----- */
+let SHB=null,DLNS;
+function dlNS(){if(DLNS===undefined){DLNS=null;try{if(window.claude&&window.claude.use)DLNS=window.claude.use('downloads').then(n=>DLNS=n||null,()=>DLNS=null)}catch(e){}}return DLNS}
+setTimeout(dlNS,1500);
+function shbCSS(){if(document.getElementById('shbcss'))return;const st=document.createElement('style');st.id='shbcss';st.textContent=`
+#shb{position:fixed;inset:0;z-index:50;background:rgba(30,10,40,.72);display:flex;align-items:center;justify-content:center;padding:12px;font-family:'Mochiy Pop One','DotGothic16',sans-serif}
+#shb .bx{background:#fff4f8;border:3px solid #ff7eb0;border-radius:16px;max-width:720px;width:100%;max-height:96vh;overflow:auto;padding:14px 16px;color:#5a2a5a;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#shb h2{margin:0 0 6px;font-size:20px;color:#e0508a;text-align:center}
+#shb .st{font:14px 'DotGothic16',sans-serif;line-height:1.7;margin:4px 0 10px;padding:8px 10px;background:#fff;border-radius:10px;border:1px solid #f3c2d6}
+#shb .st b{color:#e0508a}
+#shb .im{display:flex;gap:12px;justify-content:center}
+#shb .cd{flex:1;min-width:0;background:#fff;border:1px solid #f3c2d6;border-radius:10px;padding:8px;text-align:center}
+#shb .cd .nm{font-size:13px;margin-bottom:6px}
+#shb .cd .pv{height:200px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;border-radius:6px;background:#eee}
+#shb .cd img{max-width:100%;max-height:none;width:100%;object-fit:contain;object-position:top}
+#shb .cd.r img{max-height:200px;width:auto}
+#shb .bt{display:flex;gap:6px;justify-content:center;margin-top:8px}
+#shb button,#shb a.xb{font:inherit;font-size:14px;border:0;border-radius:999px;padding:7px 14px;cursor:pointer;background:#ff7eb0;color:#fff;text-decoration:none;display:inline-block}
+#shb button.sub{background:#fff;color:#e0508a;border:2px solid #ff7eb0;padding:5px 12px}
+#shb button:hover,#shb a.xb:hover{filter:brightness(1.08)}
+#shb a.xb{background:#111;font-size:16px;padding:9px 22px}
+#shb .ft{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
+#shb .ms{min-height:20px;text-align:center;font:14px 'DotGothic16',sans-serif;color:#e0508a;margin-top:8px}`;document.head.appendChild(st)}
+function closeShareBox(){if(!SHB)return;SHB.urls.forEach(u=>URL.revokeObjectURL(u));SHB.el.remove();SHB=null;sfx.back()}
+function openShareBox(Q,files,text){if(SHB)return;shbCSS();if(DLNS===null&&window.claude)DLNS=undefined;dlNS();sfx.item();
+  const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx';el.appendChild(bx);
+  const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
+  bx.appendChild(mk('h2','','Xに シェアする'));
+  const st=mk('div','st');st.innerHTML='① 下の「<b>Xをひらく</b>」で 投稿画面を ひらく<br>② がぞうの「<b>コピー</b>」を おして、Xの 投稿画面で <b>Ctrl+V</b>（Macは ⌘+V）で はりつけ<br>③ 2まい目も おなじように コピーして はりつけたら 投稿！<br><span style="font-size:12px;color:#8a5a8a">コピーが うまく いかないときは「ほぞん」して、がぞうを 投稿画面に ドラッグしてね</span>';bx.appendChild(st);
+  const msg=mk('div','ms','');const say=t=>{msg.textContent=t};
+  const urls=[];const im=mk('div','im');bx.appendChild(im);
+  const names=['リザルト','クイズの ないよう'];
+  (files||[]).forEach((f,i)=>{const cd=mk('div','cd'+(i===0?' r':''));cd.appendChild(mk('div','nm',(i+1)+'まい目：'+names[i]));
+    const pv=mk('div','pv'),img=new Image(),u=URL.createObjectURL(f);urls.push(u);img.src=u;img.alt=names[i];pv.appendChild(img);cd.appendChild(pv);
+    const bt=mk('div','bt'),cp=mk('button','','コピー'),sv=mk('button','sub','ほぞん');bt.append(cp,sv);cd.appendChild(bt);
+    cp.onclick=async()=>{try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':f})]);say((i+1)+'まい目を コピーしたよ！ Xの 投稿画面で Ctrl+V してね');sfx.sel()}catch(e){say('この ブラウザでは コピーできなかったよ。「ほぞん」を つかってね')}};
+    sv.onclick=async()=>{let ns=DLNS;if(ns&&ns.then){try{ns=await ns}catch(e){ns=null}}
+      if(ns){try{await ns.save({filename:f.name,data:f});say('ほぞんしたよ！ 投稿画面に ドラッグしてね')}catch(e){say(e&&e.code==='declined'?'ほぞんを やめたよ':'ほぞんできなかったよ')}return}
+      try{const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();say('ほぞんしたよ！ 投稿画面に ドラッグしてね')}catch(e){say('ほぞんできなかったよ')}};
+    im.appendChild(cd)});
+  if(!files)im.appendChild(mk('div','','がぞうを つくれなかったよ'));
+  const ft=mk('div','ft'),xb=mk('a','xb','Xをひらく'),cl=mk('button','sub','とじる');
+  xb.href='https://x.com/intent/post?text='+encodeURIComponent(text);xb.target='_blank';xb.rel='noopener';
+  xb.onclick=()=>say('Xの 投稿画面を ひらいたよ。がぞうを コピーして はりつけてね');
+  cl.onclick=closeShareBox;ft.append(xb,cl);bx.appendChild(ft);bx.appendChild(msg);
+  el.addEventListener('pointerdown',e=>{if(e.target===el)closeShareBox()});
+  document.body.appendChild(el);SHB={el,urls};Q.shareMsg=null}
 /* ---------- クイズの 画面 ---------- */
 const QZ_KIN='、。，．・：；？！?!ー～〜」』）〕】’”ぁぃぅぇぉっゃゅょァィゥェォッャュョ…';
 function qzWrap(s,w){const out=[];let ln='';const tk=String(s).match(/[A-Za-z0-9'’&.,:\-]+|[\s\S]/gu)||[];
@@ -976,7 +1022,7 @@ function drawShopSel(){R(0,0,256,256,'#ffffff');
     if(on)R(B.x,B.y,B.w,B.h,done&&(frame>>2)%2?'#ffd6e6':SP.pale);
     drawFace(i,{x:B.x+6,y:B.y+3,w:26,h:26},'#f2f2f2');txt('©QIZ48',B.x+31,B.y+28,4,'#ffffff','DotGothic16','right');
     const nm=CHARAS[i].name;txt(nm,B.x+44,B.y+20,nm.length>6?11:13,SP.ink,'DotGothic16');
-    if(done){rrect(B.x+B.w-62,B.y+8,46,15,7.5,SP.pink);txt('けってい！',B.x+B.w-39,B.y+19,8,'#ffffff','Mochiy Pop One','center')}
+    if(done){ctx.font='300 12px "Helvetica Neue",Helvetica,Arial,"Hiragino Sans","Noto Sans JP",sans-serif';ctx.textAlign='center';ctx.fillStyle='#d9434e';ctx.fillText('SOLD OUT',B.x+B.w-40,B.y+B.h/2+4.5);ctx.textAlign='left'}
     else chevron(B.x+B.w-12,B.y+B.h/2,on,on?SP.pink:'#555555');
     R(B.x,B.y+B.h,B.w,1,SP.line)})}
 function shopUpdate(){if(shopWait>0){if(--shopWait===0)startQuiz(1);return}
@@ -1034,6 +1080,7 @@ function quizUpdate(){const Q=G;
 
 /* ---------- ループ ---------- */
 function update(){pollPad();
+  if(SHB){clearInput();frame++;return}
   if(state==='title')titleUpdate();else if(state==='chara')charaUpdate();else if(state==='setup')setupUpdate();else if(state==='quiz')quizUpdate();
   clearInput();frame++}
 function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
