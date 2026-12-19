@@ -1,7 +1,7 @@
 // QIZ48 サービスワーカー
 // ・ゲーム本体（index.html）はネット優先：つながっていれば毎回最新版、つながらなければ保存しておいた版
 // ・アイコンやフォントは保存しておいた物を優先
-const CACHE = 'qiz48-v1';
+const CACHE = 'qiz48-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
