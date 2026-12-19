@@ -1,0 +1,17 @@
+{
+  "name": "QIZ48",
+  "short_name": "QIZ48",
+  "description": "AKB48クイズゲーム（一人用・二人でたいせん）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffe8f2",
+  "theme_color": "#ffb6d5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
