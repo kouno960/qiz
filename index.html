@@ -668,6 +668,7 @@ function shbCSS(){if(document.getElementById('shbcss'))return;const st=document.
 #shb a.xb{background:#111;font-size:16px;padding:9px 22px}
 #shb .ft{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
 #shb .nb{max-width:360px;text-align:center}
+#shb .nt{font:12px 'DotGothic16',sans-serif;color:#c0405a;margin:-4px 0 8px}
 #shb input{font:16px 'DotGothic16',sans-serif;width:100%;padding:8px 10px;border:2px solid #ff7eb0;border-radius:10px;margin:4px 0 6px;-webkit-user-select:text;user-select:text;background:#fff;color:#5a2a5a}
 #shb .ad .uid{font:11px 'DotGothic16',sans-serif;word-break:break-all;margin:4px 0;-webkit-user-select:text;user-select:text}
 #shb .lst{margin-top:10px;text-align:left}
@@ -694,12 +695,25 @@ function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24
     txt(m[0],128,128,11,C.ink,'Mochiy Pop One','center');txt(m[1],128,146,9,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,136,10,C.ink,'DotGothic16','center');
     const MC=['#ffcf3a','#c8d0e0','#e0a070'];
-    for(let i=0;i<Math.min(TOP_N,L.length);i++){const y=80+i*24,e=L[i];qzRound(30,y,196,21,5,i<3?'#fff0d0':'#f6eef4');
-      circ(44,y+10.5,8,i<3?MC[i]:'#b8a8c8');txt(String(i+1),44,y+15,9,'#ffffff','Press Start 2P','center');
-      txt(e.name,58,y+15,11,C.ink,'Mochiy Pop One');txt(e.score+'問',218,y+15,11,'#e8407a','Mochiy Pop One','right')}}
+    for(let i=0;i<Math.min(TOP_N,L.length);i++){const e=L[i];
+      if(i===0){const y=78,h=32,t=frame; // 1位：世界一位のヲタク（金色に 光る）
+        ctx.save();ctx.shadowColor='#ffcf3a';ctx.shadowBlur=9+Math.sin(t*0.15)*5;qzRound(28,y,200,h,7,'#ffcf3a');ctx.restore();
+        const g=ctx.createLinearGradient(30,y,226,y+h);g.addColorStop(0,'#fff6c0');g.addColorStop(0.5,'#ffe070');g.addColorStop(1,'#ffc030');qzRound(30,y+2,196,h-4,6,g);
+        const sx=((t*2)%300)-20;ctx.save();ctx.beginPath();ctx.rect(30,y+2,196,h-4);ctx.clip();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+10,y);ctx.lineTo(sx-4,y+h);ctx.lineTo(sx-14,y+h);ctx.fill();ctx.restore();
+        drawCrown(44,y+17);
+        txt('世界一位のヲタク',58,y+12,8,(t>>3)%2?'#e8407a':'#b01858','Mochiy Pop One');
+        txt(e.name,58,y+26,e.name.length>8?10:12,C.ink,'Mochiy Pop One');txt(e.score+'問',221,y+25,13,'#e8407a','Mochiy Pop One','right');
+        for(let k=0;k<4;k++){const a=t*0.04+k*Math.PI/2;sparkle(128+Math.cos(a)*106,y+16+Math.sin(a)*22,(t+k*9)%24<12?2.4:1.6)}
+        continue}
+      const y=114+(i-1)*22;qzRound(30,y,196,19,5,i<3?'#fff0d0':'#f6eef4');
+      circ(44,y+9.5,7.5,i<3?MC[i]:'#b8a8c8');txt(String(i+1),44,y+13.5,8,'#ffffff','Press Start 2P','center');
+      txt(e.name,58,y+14,10,C.ink,'Mochiy Pop One');txt(e.score+'問',218,y+14,10,'#e8407a','Mochiy Pop One','right')}}
   txt('BEST（この端末） '+(BEST[bestKey()]||0)+'問',128,208,9,'#c07aa0','DotGothic16','center');
   if(rT>20)blink(240,'〔Zでキャラ選びへ｜タップでキャラ選びへ〕',10);
   arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'戻る',hover&&inRect(hover,CBACK),8)}
+function drawCrown(x,y){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.moveTo(-9,5);ctx.lineTo(-9,-4);ctx.lineTo(-4.5,0);ctx.lineTo(0,-8);ctx.lineTo(4.5,0);ctx.lineTo(9,-4);ctx.lineTo(9,5);ctx.closePath();
+  ctx.fillStyle='#ffcf3a';ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.fill();ctx.stroke();circ(0,-8,1.8,'#ff5a8a');circ(-9,-4,1.4,'#3a8aff');circ(9,-4,1.4,'#3a8aff');ctx.fillStyle='#e8a010';ctx.fillRect(-8,2,16,1.5);ctx.restore()}
+function sparkle(x,y,s){ctx.save();ctx.fillStyle='#ffffff';ctx.globalAlpha=0.95;ctx.beginPath();ctx.moveTo(x,y-s*2);ctx.lineTo(x+s*0.45,y-s*0.45);ctx.lineTo(x+s*2,y);ctx.lineTo(x+s*0.45,y+s*0.45);ctx.lineTo(x,y+s*2);ctx.lineTo(x-s*0.45,y+s*0.45);ctx.lineTo(x-s*2,y);ctx.lineTo(x-s*0.45,y-s*0.45);ctx.fill();ctx.restore()}
 function rankUpdate(){rT++;const tp=anyTap();
   if(P.back||(tp&&inRect(tp,CBACK))){survEnd();state='title';sfx.back();return}
   if(rT>20&&(P.ok||tp)){state='chara';sfx.item()}}
@@ -710,15 +724,18 @@ function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],L=Q.topPrev||[];
   const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
   bx.appendChild(mk('h2','','みんなのTOP5 ランクイン！'));
   bx.appendChild(mk('div','st',sc+'問で '+(rk+1)+'位に入れるよ！ 名前を入れてね（12文字まで）'));
+  bx.appendChild(mk('div','nt','※名前は みんなのTOP5で 公開されるよ。本名は入れないでね'));
   const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder='ななし';inp.value=CHARAS[CHARA[0]].name;inp.autocomplete='off';bx.appendChild(inp);
-  const ft=mk('div','ft'),ok=mk('button','','登録'),sk=mk('button','sub','スキップ（ななし）');ft.append(ok,sk);bx.appendChild(ft);
-  let done=false;const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';
-    if(SHB&&SHB.el===el){SHB.onClose=null;closeShareBox()}Q.topMsg=['登録中…',frame];
+  const ft=mk('div','ft'),ok=mk('button','','登録'),sk=mk('button','sub','ななしで登録'),no=mk('button','sub','登録しない');ft.append(ok,sk,no);bx.appendChild(ft);
+  let done=false;const close=()=>{if(SHB&&SHB.el===el){SHB.onClose=null;closeShareBox()}};
+  const cancel=()=>{if(done)return;done=true;close();Q.topMsg=['登録しなかったよ（BESTは この端末に 残るよ）',frame]};
+  const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';
+    close();Q.topMsg=['登録中…',frame];
     window.QizTop.submit(sc,nm).then(r=>{Q.topNew=!!(r&&r.rank);Q.topMsg=[Q.topNew?'みんなのTOP5に登録！ '+r.rank+'位':r&&r.ok?'おしかった！ TOP5に届かなかった':'登録できなかったよ',frame];if(Q.topNew)sfx.item()})};
-  ok.onclick=()=>send(inp.value);sk.onclick=()=>send('');
+  ok.onclick=()=>send(inp.value);sk.onclick=()=>send('');no.onclick=cancel;
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();send(inp.value)}});
   inp.addEventListener('focus',()=>{try{inp.select()}catch(e){}});
-  document.body.appendChild(el);SHB={el,urls:[],onClose:()=>send('')};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
+  document.body.appendChild(el);SHB={el,urls:[],onClose:cancel};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 /* ----- かんりモード（タイトルの ロゴを 長おし）：ログインして 名前を けす ----- */
 function openAdminBox(){if(SHB)return;shbCSS();sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb ad';el.appendChild(bx);
