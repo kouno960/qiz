@@ -314,11 +314,16 @@ sndUI();
 
 /* ---------- 画面の大きさ ---------- */
 const bar=document.getElementById('bar'),help=document.getElementById('help');
+// ホーム画面から ひらくと ステータスバーの下まで 広がるので、安全領域（body の padding）を ひいて はかる
 function resize(){const duo=document.body.classList.contains('duo');const bh=bar.offsetHeight||36;let s;
-  if(duo)s=Math.min(innerWidth-12,(innerHeight-bh-28)/2);
-  else s=Math.min(innerWidth-16,innerHeight-bh-24);
+  const cs=getComputedStyle(document.body),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
+  const vv=window.visualViewport,W=Math.min(innerWidth,vv?vv.width:innerWidth)-pl-pr,H=Math.min(innerHeight,vv?vv.height:innerHeight)-pt-pb;
+  if(duo)s=Math.min(W-12,(H-bh-28)/2);
+  else s=Math.min(W-16,H-bh-24);
   s=Math.max(120,Math.floor(s));for(const c of[cv,cv2]){c.style.width=s+'px';c.style.height=s+'px'}}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
+try{window.visualViewport&&visualViewport.addEventListener('resize',resize)}catch(e){}
+setTimeout(resize,300);addEventListener('pageshow',()=>setTimeout(resize,100));
 try{document.fonts&&document.fonts.ready.then(resize)}catch(e){}
 function setDuo(on){document.body.classList.toggle('duo',on);resize()}
 
