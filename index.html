@@ -610,7 +610,10 @@ function shotResult(Q){const S=4,c=document.createElement('canvas');c.width=256*
   ctx=g;g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;Q.shot=true;Q.t=RVEND+600;Q.rv=[null,null];
   try{qzDraw(Q,0);ctx.save();ctx.setTransform(S,0,0,S,0,0);
     const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'')+'・'+(Q.surv?'サバイバル':Q.n+'問');
-    if(Q.mode===1){drawFace(CHARA[0],{x:44,y:186,w:44,h:44});R(44,186,44,1,'#e0c8d8');txt('キャラ：'+CHARAS[CHARA[0]].name,98,204,10,'#3a1a3a','Mochiy Pop One');txt(cf,98,222,9,'#8a5a8a')}
+    if(Q.mode===1){const rk=Q.surv&&Q.topRank,fy=rk?194:186;
+      if(rk===1){qzRound(36,177,184,16,6,'#ffcf3a');qzRound(37,178,182,14,5,'#fff0a0');ctx.save();ctx.translate(58,186);ctx.scale(0.7,0.7);drawCrown(0,0);ctx.restore();txt('世界一位のヲタク！',134,189,10,'#b01858','Mochiy Pop One','center')}
+      else if(rk){qzRound(36,177,184,16,6,'#ff9cc8');txt('みんなのTOP5で '+rk+'位！',128,189,10,'#ffffff','Mochiy Pop One','center')}
+      drawFace(CHARA[0],{x:44,y:fy,w:40,h:40});R(44,fy,40,1,'#e0c8d8');txt('キャラ：'+CHARAS[CHARA[0]].name,94,fy+17,10,'#3a1a3a','Mochiy Pop One');txt(cf,94,fy+33,9,'#8a5a8a')}
     else{drawFace(CHARA[0],{x:28,y:194,w:36,h:36});drawFace(CHARA[1],{x:192,y:194,w:36,h:36});txt('1P '+CHARAS[CHARA[0]].name,70,212,8,PCOL[0],'Mochiy Pop One');txt(CHARAS[CHARA[1]].name+' 2P',186,226,8,PCOL[1],'Mochiy Pop One','right');txt(cf,128,240,8,'#8a5a8a','DotGothic16','center')}
 txt('#QIZ48  kouno960.github.io/qiz',128,252,7,'#ffffff','DotGothic16','center');ctx.restore()}finally{ctx=old;Q.shot=false;Q.t=ot;Q.rv=orv}
   return c.toDataURL('image/png')}
@@ -652,7 +655,7 @@ function shotQuiz(Q){const W=1080,P=48,M=Q.mode,old=ctx,LAST=5,MAXP=3,GAP=24;
     out.push(c.toDataURL('image/png'))});
   return out}
 function shareText(Q){const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'');
-  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！ 最大${Q.maxC[0]}Combo（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
+  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！${Q.topRank===1?' 世界一位のヲタクになった！👑':Q.topRank?' みんなのTOP5で'+Q.topRank+'位！':''} 最大${Q.maxC[0]}Combo（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
 function prepShare(Q){if(Q.shareFiles)return Q.shareFiles;try{{const qs=shotQuiz(Q);Q.shareFiles=[dataURLtoFile(shotResult(Q),'qiz48_result.png')].concat(qs.map((u,i)=>dataURLtoFile(u,qs.length>1?'qiz48_quiz'+(i+1)+'.png':'qiz48_quiz.png')))}}catch(e){Q.shareFiles=null}return Q.shareFiles}
 const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function doShare(Q){const files=prepShare(Q),text=shareText(Q);
@@ -731,7 +734,7 @@ function sparkle(x,y,s){ctx.save();ctx.fillStyle='#ffffff';ctx.globalAlpha=0.95;
 function rankUpdate(){rT++;const tp=anyTap();
   if(P.back||(tp&&inRect(tp,CBACK))){survEnd();state='title';sfx.back();return}
   if(rT>20&&(P.ok||tp)){state='chara';sfx.item()}}
-function topCheck(Q){Q.topAsk=false;Q.topNew=false;Q.topMsg=null;const sc=Q.ok[0];if(!TOP_ON||!window.QizTop||sc<1)return;
+function topCheck(Q){Q.topAsk=false;Q.topNew=false;Q.topMsg=null;Q.topRank=0;const sc=Q.ok[0];if(!TOP_ON||!window.QizTop||sc<1)return;
   topFetch().then(L=>{if(!L)return;if(L.length<TOP_N||sc>L[TOP_N-1].score){Q.topAsk=true;Q.topPrev=L}})}
 function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],L=Q.topPrev||[];let rk=L.findIndex(e=>sc>e.score);if(rk<0)rk=L.length;sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb';el.appendChild(bx);
@@ -745,7 +748,7 @@ function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],L=Q.topPrev||[];
   const cancel=()=>{if(done)return;done=true;close();Q.topMsg=['登録しなかったよ（BESTは この端末に 残るよ）',frame]};
   const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';
     close();Q.topMsg=['登録中…',frame];
-    window.QizTop.submit(sc,nm).then(r=>{Q.topNew=!!(r&&r.rank);Q.topMsg=[Q.topNew?'みんなのTOP5に登録！ '+r.rank+'位':r&&r.ok?'おしかった！ TOP5に届かなかった':'登録できなかったよ',frame];if(Q.topNew)sfx.item()})};
+    window.QizTop.submit(sc,nm).then(r=>{Q.topNew=!!(r&&r.rank);Q.topRank=r&&r.rank||0;Q.shareFiles=null;Q.topMsg=[Q.topNew?'みんなのTOP5に登録！ '+r.rank+'位':r&&r.ok?'おしかった！ TOP5に届かなかった':'登録できなかったよ',frame];if(Q.topNew)sfx.item()})};
   ok.onclick=()=>send(inp.value);sk.onclick=()=>send('');no.onclick=cancel;
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();send(inp.value)}});
   inp.addEventListener('focus',()=>{try{inp.select()}catch(e){}});
@@ -994,7 +997,7 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
       const msg=sc>=30?'伝説のファン！':sc>=20?'すごい！ ファンのかがみ！':sc>=10?'なかなかの物知り！':sc>=5?'もう少し！':'次はがんばろう！';
       pop(2,128,148,()=>hgTxt(msg,128,153,13,sc>=10?'#ffcf3a':'#7a8ad8','Mochiy Pop One'));
       pop(3,128,170,()=>txt(Q.newBest&&(frame>>4)%2?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0),128,174,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'));
-      if(t>RVEND||Q.shot){const tm=Q.topMsg&&frame-Q.topMsg[1]<300&&!Q.shot?Q.topMsg[0]:topText();txt(Q.topNew&&!Q.shot&&(frame>>4)%2?'★ '+tm+' ★':tm,128,186,8,Q.topNew?'#e8407a':'#e8a010','DotGothic16','center')}}
+      if(t>RVEND&&!Q.shot){const tm=Q.topMsg&&frame-Q.topMsg[1]<300&&!Q.shot?Q.topMsg[0]:topText();txt(Q.topNew&&!Q.shot&&(frame>>4)%2?'★ '+tm+' ★':tm,128,186,8,Q.topNew?'#e8407a':'#e8a010','DotGothic16','center')}}
     else if(M===1){const per=Q.n<=20?Math.min(Q.n,10):15,rows=Math.ceil(Q.n/per),y=108+rows*15+12,r=Q.ok[0]/Q.n;
       pop(0,128,80,()=>{ctx.font='22px "'+PS+'"';ctx.textAlign='center';ctx.fillStyle=Q.pass?'#e8407a':'#5a6aa8';ctx.fillText(Q.ok[0]+'/'+Q.n,128,88)});
       pop(1,128,108+rows*7,()=>resDots(Q.res[0],Q.n,108));
