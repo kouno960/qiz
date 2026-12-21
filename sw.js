@@ -1,7 +1,7 @@
 // QIZ48 サービスワーカー
 // ・ゲーム本体（index.html）はネット優先：つながっていれば毎回最新版、つながらなければ保存しておいた版
 // ・アイコンやフォントは保存しておいた物を優先
-const CACHE = 'qiz48-v3';
+const CACHE = 'qiz48-v4';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+
+  // みんなのTOP（Firebase）の 通信は 保存しない（いつも 最新を とりに行く）
+  const host = new URL(req.url).hostname;
+  if (/firestore\.googleapis\.com$|firebase|identitytoolkit|securetoken/.test(host)) return;
 
   // ゲーム本体：ネット優先
   if (req.mode === 'navigate') {
