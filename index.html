@@ -669,33 +669,82 @@ function shbCSS(){if(document.getElementById('shbcss'))return;const st=document.
 #shb .ft{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
 #shb .nb{max-width:360px;text-align:center}
 #shb input{font:16px 'DotGothic16',sans-serif;width:100%;padding:8px 10px;border:2px solid #ff7eb0;border-radius:10px;margin:4px 0 6px;-webkit-user-select:text;user-select:text;background:#fff;color:#5a2a5a}
+#shb .ad .uid{font:11px 'DotGothic16',sans-serif;word-break:break-all;margin:4px 0;-webkit-user-select:text;user-select:text}
+#shb .lst{margin-top:10px;text-align:left}
+#shb .lr{display:flex;align-items:center;gap:6px;padding:5px 6px;border-bottom:1px solid #f3c2d6;font:13px 'DotGothic16',sans-serif}
+#shb .lk{width:32px;color:#e0508a}#shb .ln{flex:1;word-break:break-all}#shb .lsc{color:#e0508a}
+#shb button.del{padding:4px 10px;font-size:12px;background:#d83a5a}
 #shb .ms{min-height:20px;text-align:center;font:14px 'DotGothic16',sans-serif;color:#e0508a;margin-top:8px}`;document.head.appendChild(st)}
 function closeShareBox(){if(!SHB)return;const oc=SHB.onClose;SHB.urls.forEach(u=>URL.revokeObjectURL(u));SHB.el.remove();SHB=null;if(oc)oc();else sfx.back()}
-/* ---------- みんなのTOP（サバイバル）：Firebase。GitHub Pages版だけで うごく ---------- */
-const SURV_CFG={lv:4,n:3,ty:7},TOPK=SURV_CFG.lv+'-'+SURV_CFG.n+'-'+SURV_CFG.ty;
+/* ---------- みんなのTOP5（サバイバル）：Firebase。GitHub Pages版だけで うごく ---------- */
+const SURV_CFG={lv:4,n:3,ty:7};
 const TOP_ON=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost';
-let topErr=false;const T0=Date.now();
-function topFetch(){if(!TOP_ON||!window.QizTop)return;window.QizTop.fetch(TOPK).then(r=>{topErr=!r})}
+const TOP_N=5,T0=Date.now();let topErr=false,rT=0;
+const topList=()=>window.QizTop?window.QizTop.list():null;
+function topFetch(){if(!TOP_ON||!window.QizTop)return Promise.resolve(null);return window.QizTop.fetch5().then(r=>{topErr=!r;return r})}
 addEventListener('qiztop-ready',topFetch);
-function topText(){if(!TOP_ON)return 'みんなのTOPは kouno960.github.io/qiz 版で 見られるよ';
-  const Q=window.QizTop;if(!Q)return Date.now()-T0>8000?'みんなのTOP：つながりません':'みんなのTOP：よみこみ中…';
-  const t=Q.get(TOPK);if(!t)return topErr?'みんなのTOP：つながりません':'みんなのTOP：よみこみ中…';
-  return t.score?'みんなのTOP '+t.score+'もん（'+t.name+'）':'みんなのTOP：まだ だれも いないよ'}
+function topState(){if(!TOP_ON)return 'off';if(!window.QizTop)return Date.now()-T0>8000?'err':'load';const L=topList();if(!L)return topErr?'err':'load';return 'ok'}
+function topText(){const s=topState();if(s==='off')return 'みんなのTOPは kouno960.github.io/qiz 版で 見られるよ';if(s==='err')return 'みんなのTOP：つながりません';if(s==='load')return 'みんなのTOP：よみこみ中…';
+  const L=topList();return L.length?'みんなのTOP '+L[0].score+'もん（'+L[0].name+'）':'みんなのTOP：まだ だれも いないよ'}
+// TOP5 の 画面（サバイバルを えらんだ あと）
+function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24,13,'#ffcf3a',C.ink,PS);
+  arPanel(20,36,216,186,'みんなのTOP5（サバイバル）');txt('ぜんぶ・ミックス・3かい まちがえたら おわり',128,70,8,'#8a5a8a','DotGothic16','center');
+  const s=topState();
+  if(s!=='ok'){const m=s==='off'?['みんなのTOPは','kouno960.github.io/qiz 版で 見られるよ']:s==='err'?['つながりません','（じぶんの BEST は のこるよ）']:['よみこみ中…',''];
+    txt(m[0],128,128,11,C.ink,'Mochiy Pop One','center');txt(m[1],128,146,9,'#8a5a8a','DotGothic16','center')}
+  else{const L=topList();if(!L.length)txt('まだ だれも いないよ！ 1ばんのりを ねらおう',128,136,10,C.ink,'DotGothic16','center');
+    const MC=['#ffcf3a','#c8d0e0','#e0a070'];
+    for(let i=0;i<Math.min(TOP_N,L.length);i++){const y=80+i*24,e=L[i];qzRound(30,y,196,21,5,i<3?'#fff0d0':'#f6eef4');
+      circ(44,y+10.5,8,i<3?MC[i]:'#b8a8c8');txt(String(i+1),44,y+15,9,'#ffffff','Press Start 2P','center');
+      txt(e.name,58,y+15,11,C.ink,'Mochiy Pop One');txt(e.score+'もん',218,y+15,11,'#e8407a','Mochiy Pop One','right')}}
+  txt('BEST（この たんまつ） '+(BEST[bestKey()]||0)+'もん',128,208,9,'#c07aa0','DotGothic16','center');
+  if(rT>20)blink(240,'〔Zで キャラえらびへ｜タップで キャラえらびへ〕',10);
+  arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'もどる',hover&&inRect(hover,CBACK),8)}
+function rankUpdate(){rT++;const tp=anyTap();
+  if(P.back||(tp&&inRect(tp,CBACK))){survEnd();state='title';sfx.back();return}
+  if(rT>20&&(P.ok||tp)){state='chara';sfx.item()}}
 function topCheck(Q){Q.topAsk=false;Q.topNew=false;Q.topMsg=null;const sc=Q.ok[0];if(!TOP_ON||!window.QizTop||sc<1)return;
-  window.QizTop.fetch(TOPK).then(t=>{if(!t){topErr=true;return}topErr=false;if(sc>t.score){Q.topAsk=true;Q.topPrev=t}})}
-function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],pv=Q.topPrev||{score:0};sfx.item();
+  topFetch().then(L=>{if(!L)return;if(L.length<TOP_N||sc>L[TOP_N-1].score){Q.topAsk=true;Q.topPrev=L}})}
+function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],L=Q.topPrev||[];let rk=L.findIndex(e=>sc>e.score);if(rk<0)rk=L.length;sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb';el.appendChild(bx);
   const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
-  bx.appendChild(mk('h2','','みんなのTOP 更新！'));
-  bx.appendChild(mk('div','st',sc+'もんは いまの 1位（'+(pv.score?pv.score+'もん':'まだ いない')+'）より 上だよ！ 名前を 入れてね（12もじまで）'));
-  const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder='ななし';inp.value=LS.get('qiz48-name','');inp.autocomplete='nickname';bx.appendChild(inp);
+  bx.appendChild(mk('h2','','みんなのTOP5 ランクイン！'));
+  bx.appendChild(mk('div','st',sc+'もんで '+(rk+1)+'位に はいれるよ！ 名前を 入れてね（12もじまで）'));
+  const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder='ななし';inp.value=CHARAS[CHARA[0]].name;inp.autocomplete='off';bx.appendChild(inp);
   const ft=mk('div','ft'),ok=mk('button','','とうろく'),sk=mk('button','sub','スキップ（ななし）');ft.append(ok,sk);bx.appendChild(ft);
-  let done=false;const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';if(nm!=='ななし')LS.set('qiz48-name',nm);
+  let done=false;const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';
     if(SHB&&SHB.el===el){SHB.onClose=null;closeShareBox()}Q.topMsg=['とうろく中…',frame];
-    window.QizTop.submit(TOPK,sc,nm).then(r=>{Q.topNew=!!(r&&r.updated);Q.topMsg=[Q.topNew?'みんなのTOPに とうろく したよ！':r&&r.top?'おしかった！ さきに こされちゃった':'とうろく できなかったよ',frame];if(Q.topNew)sfx.item()})};
+    window.QizTop.submit(sc,nm).then(r=>{Q.topNew=!!(r&&r.rank);Q.topMsg=[Q.topNew?'みんなのTOP5に とうろく！ '+r.rank+'位':r&&r.ok?'おしかった！ TOP5に とどかなかった':'とうろく できなかったよ',frame];if(Q.topNew)sfx.item()})};
   ok.onclick=()=>send(inp.value);sk.onclick=()=>send('');
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();send(inp.value)}});
+  inp.addEventListener('focus',()=>{try{inp.select()}catch(e){}});
   document.body.appendChild(el);SHB={el,urls:[],onClose:()=>send('')};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
+/* ----- かんりモード（タイトルの ロゴを 長おし）：ログインして 名前を けす ----- */
+function openAdminBox(){if(SHB)return;shbCSS();sfx.item();
+  const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb ad';el.appendChild(bx);
+  const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
+  bx.appendChild(mk('h2','','かんりモード'));const body=mk('div');bx.appendChild(body);const msg=mk('div','ms','');
+  const ft=mk('div','ft'),cl=mk('button','sub','とじる');cl.onclick=closeShareBox;ft.append(cl);bx.appendChild(ft);bx.appendChild(msg);
+  const say=t=>{msg.textContent=t};
+  const render=async()=>{body.textContent='';const T=window.QizTop;
+    if(!TOP_ON){body.appendChild(mk('div','st','かんりモードは kouno960.github.io/qiz 版で つかえます'));return}
+    if(!T){body.appendChild(mk('div','st','Firebaseに つながりません'));return}
+    const u=T.user(),st=mk('div','st');body.appendChild(st);
+    if(!u){st.textContent='名前を けすには ログインしてね';const b=mk('button','','Googleで ログイン');b.onclick=()=>{say('ログイン中…');T.login().then(r=>{say(r?'':'ログイン できなかったよ');render()})};body.appendChild(b);return}
+    st.textContent='ログイン中：'+(u.email||'');const uid=mk('div','uid','ユーザーID：'+u.uid);body.appendChild(uid);
+    const row=mk('div','bt'),cp=mk('button','sub','IDを コピー'),lo=mk('button','sub','ログアウト');row.append(cp,lo);body.appendChild(row);
+    cp.onclick=()=>{try{navigator.clipboard.writeText(u.uid).then(()=>say('コピーしたよ'),()=>say('コピー できなかったよ'))}catch(e){say('コピー できなかったよ')}};
+    lo.onclick=()=>T.logout().then(render);
+    const ls=mk('div','lst');body.appendChild(ls);ls.textContent='よみこみ中…';
+    const L=await T.fetchAll();ls.textContent='';if(!L){ls.textContent='よみこめなかったよ';return}if(!L.length){ls.textContent='まだ 記録が ないよ';return}
+    L.forEach((e,i)=>{const r=mk('div','lr');r.appendChild(mk('span','lk',(i+1)+'位'));r.appendChild(mk('span','ln',e.name));r.appendChild(mk('span','lsc',e.score+'もん'));
+      const d=mk('button','del','けす');let arm=false;d.onclick=()=>{if(!arm){arm=true;d.textContent='ほんとう？';return}d.disabled=true;
+        T.del(e.id).then(ok=>{say(ok?'「'+e.name+'」を けしたよ':'けせなかったよ（けんげんが ないかも）');topFetch();render()})};r.appendChild(d);ls.appendChild(r)})};
+  document.body.appendChild(el);SHB={el,urls:[]};render();addEventListener('qiztop-auth',()=>{if(SHB&&SHB.el===el)render()})}
+{const LOGO={x:30,y:18,w:196,h:50};let lpT=0,lpP=null,lpTm=0;
+  cv.addEventListener('pointerdown',e=>{if(state!=='title'||SHB)return;lpP=cPos(e,cv);lpT=performance.now();clearTimeout(lpTm);
+    lpTm=setTimeout(()=>{if(lpP&&state==='title'&&inRect(lpP,LOGO)){lpP=null;openAdminBox()}},900)});
+  for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{clearTimeout(lpTm);lpP=null})}
 function openShareBox(Q,files,text){if(SHB)return;shbCSS();if(DLNS===null&&window.claude)DLNS=undefined;dlNS();sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx';el.appendChild(bx);
   const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
@@ -1013,7 +1062,7 @@ function titleUpdate(){if(tConf){const s0=tConfSel;if(P.left||P.right)tConfSel^=
   if(pick>=0){sMode=pick?2:1;state='setup';sSel=5;if(sMode===1&&CFG.ty===3)CFG.ty=1;if(CFG.n===3)CFG.n=0;sfx.item()}}
 /* ---------- サバイバル（ルール固定：ぜんぶ・ミックス） ---------- */
 let survRun=false,survSave=null;
-function survStart(){survSave=Object.assign({},CFG);Object.assign(CFG,SURV_CFG);survRun=true;sMode=1;state='chara';shopWait=0;cStep=0;cSel=CHARA[0];cWait=0;topFetch()}
+function survStart(){survSave=Object.assign({},CFG);Object.assign(CFG,SURV_CFG);survRun=true;sMode=1;state='rank';rT=0;shopWait=0;cStep=0;cSel=CHARA[0];cWait=0;topFetch()}
 function survEnd(){if(!survRun)return;survRun=false;if(survSave){Object.assign(CFG,survSave);if(CFG.n===3)CFG.n=0}survSave=null}
 /* ---------- キャラ えらび ---------- */
 let cStep=0,cSel=0,cWait=0,cSel2=[0,1],cDone=[false,false]; // ふたりよう：上下で それぞれ えらぶ
@@ -1191,10 +1240,10 @@ function quizUpdate(){const Q=G;
 /* ---------- ループ ---------- */
 function update(){pollPad();
   if(SHB){clearInput();frame++;return}
-  if(state==='title')titleUpdate();else if(state==='chara')charaUpdate();else if(state==='setup')setupUpdate();else if(state==='quiz')quizUpdate();
+  if(state==='title')titleUpdate();else if(state==='rank')rankUpdate();else if(state==='chara')charaUpdate();else if(state==='setup')setupUpdate();else if(state==='quiz')quizUpdate();
   clearInput();frame++}
 function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
-  if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
+  if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='rank')drawRank();else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
   else{qzDraw(G,0);if(G.pause)drawPause(G,0);
     if(G.mode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;qzDraw(G,1);if(G.pause)drawPause(G,1);ctx=ctx1}}}
 let last=0,acc=0;const STEP=1000/60;
@@ -1207,21 +1256,15 @@ resize();requestAnimationFrame(loop);
 })();
 
 </script>
-<!-- ===== QIZ48 みんなのTOPスコア（Firebase Firestore） =====
-     ゲームのHTMLの </body> の直前に、このブロックをまるごと貼り付ける。
-     ※claude.aiのアーティファクトの中では外部通信がブロックされるので動かない。
-       Firebase Hostingや個人ホームページなど、外に置いたHTMLで使うこと。
-
-     使える関数（ふつうの <script> からも呼べる）:
-       QizTop.fetch(key)               … そのモードのTOPを読みこむ（結果は QizTop.get(key) で取れる）
-       QizTop.get(key)                 … 読みこみ済みのTOP {name, score} / まだなら null（canvas描画用・同期）
-       QizTop.submit(key, score, name) … TOPを超えていたら書きかえる。{updated:true/false, top:{name,score}} を返す
-     key は bestKey() の値（例 "1-0-0"）をそのまま使う。 -->
+<!-- ===== QIZ48 みんなのTOP5（Firebase Firestore・Authentication） =====
+     GitHub Pages版だけで うごく（claude.aiのアーティファクトでは 外部通信が できない）。
+     QizTop.fetch5() / list() / submit(score,name) / fetchAll() / login() / logout() / user() / del(id) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    getFirestore, doc, getDoc, runTransaction, serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, deleteDoc, doc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   // Firebaseプロジェクト「ko-no」（Webアプリ highscore-game）
   const firebaseConfig = {
@@ -1232,45 +1275,50 @@ resize();requestAnimationFrame(loop);
     messagingSenderId: "870273592738",
     appId: "1:870273592738:web:98b267a1eeb579f307d6fb"
   };
-
-  const db = getFirestore(initializeApp(firebaseConfig));
-  const cache = {};                       // key -> {name, score}
-  const okKey = k => /^[0-9]{1,2}-[0-9]{1,2}-[0-9]{1,2}$/.test(String(k));
+  const app = initializeApp(firebaseConfig), db = getFirestore(app), auth = getAuth(app);
+  const COL = "surv", N = 5;
+  let top5 = null, me = null;
   const cleanName = n => (String(n || "ななし").trim().slice(0, 12) || "ななし");
+  const ms = t => (t && t.toMillis) ? t.toMillis() : Infinity;
 
-  async function fetchTop(key) {
-    if (!okKey(key)) return null;
+  // 点の 高い順。同じ点なら 先に だした人が 上
+  async function fetchAll(max = 50) {
     try {
-      const s = await getDoc(doc(db, "top", key));
-      cache[key] = s.exists() ? { name: s.data().name, score: s.data().score } : { name: "", score: 0 };
-      return cache[key];
-    } catch (e) { console.warn("QizTop.fetch", e); return null; }
+      const s = await getDocs(query(collection(db, COL), orderBy("score", "desc"), limit(max)));
+      const L = s.docs.map(d => ({ id: d.id, name: String(d.data().name || ""), score: d.data().score | 0, at: ms(d.data().at) }));
+      L.sort((a, b) => b.score - a.score || a.at - b.at);
+      return L;
+    } catch (e) { console.warn("QizTop.fetchAll", e); return null; }
   }
+  async function fetch5() { const L = await fetchAll(20); if (L) top5 = L.slice(0, N); return L ? top5 : null; }
 
-  async function submitTop(key, score, name) {
-    if (!okKey(key)) return { updated: false, top: null };
+  async function submit(score, name) {
     score = Math.max(0, Math.floor(Number(score) || 0));
-    name = cleanName(name);
+    if (score < 1) return { ok: false, rank: 0 };
     try {
-      const ref = doc(db, "top", key);
-      const r = await runTransaction(db, async tx => {
-        const s = await tx.get(ref);
-        const cur = s.exists() ? s.data() : null;
-        if (cur && score <= cur.score) return { updated: false, top: { name: cur.name, score: cur.score } };
-        if (score === 0) return { updated: false, top: cur ? { name: cur.name, score: cur.score } : { name: "", score: 0 } };
-        tx.set(ref, { name, score, updatedAt: serverTimestamp() });
-        return { updated: true, top: { name, score } };
-      });
-      cache[key] = r.top;
-      return r;
-    } catch (e) { console.warn("QizTop.submit", e); return { updated: false, top: cache[key] || null }; }
+      const r = await addDoc(collection(db, COL), { name: cleanName(name), score, at: serverTimestamp() });
+      await fetch5();
+      const i = top5 ? top5.findIndex(e => e.id === r.id) : -1;
+      return { ok: true, rank: i >= 0 ? i + 1 : 0 };
+    } catch (e) { console.warn("QizTop.submit", e); return { ok: false, rank: 0 }; }
   }
 
-  window.QizTop = {
-    fetch: fetchTop,
-    submit: submitTop,
-    get: key => cache[key] || null
-  };
+  async function login() {
+    const p = new GoogleAuthProvider();
+    try { await signInWithPopup(auth, p); return true; }
+    catch (e) {
+      if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) {
+        try { await signInWithRedirect(auth, p); return true; } catch (e2) { console.warn(e2); }
+      }
+      console.warn("QizTop.login", e); return false;
+    }
+  }
+  async function del(id) { try { await deleteDoc(doc(db, COL, String(id))); return true; } catch (e) { console.warn("QizTop.del", e); return false; } }
+
+  getRedirectResult(auth).catch(() => {});
+  onAuthStateChanged(auth, u => { me = u ? { uid: u.uid, email: u.email } : null; window.dispatchEvent(new Event("qiztop-auth")); });
+
+  window.QizTop = { fetch5, fetchAll, list: () => top5, submit, login, logout: () => signOut(auth), user: () => me, del };
   window.dispatchEvent(new Event("qiztop-ready"));
 </script>
 </body>
