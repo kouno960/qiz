@@ -1349,14 +1349,14 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
       pop(1,128,116,()=>{txt('サバイバル・答えた数 '+Q.n+'問',128,112,9,'#8a5a8a','DotGothic16','center');txt('最大 '+Q.maxC[0]+'Combo',128,127,10,'#e8a010','Mochiy Pop One','center')});
       const msg=survMsg(sc);
       pop(2,128,148,()=>hgTxt(msg,128,153,13,sc>=10?'#ffcf3a':'#7a8ad8','Mochiy Pop One'));
-      pop(3,128,170,()=>txt(Q.newBest&&(frame>>4)%2?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0),128,174,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'));
+      pop(3,128,170,()=>txt(Q.newBest&&(Q.shot||(frame>>4)%2)?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0),128,174,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'));
       if(t>RVEND&&!Q.shot){const tm=Q.topMsg&&frame-Q.topMsg[1]<300&&!Q.shot?Q.topMsg[0]:topText();txt(Q.topNew&&!Q.shot&&(frame>>4)%2?'★ '+tm+' ★':tm,128,186,8,Q.topNew?'#e8407a':'#e8a010','DotGothic16','center')}}
     else if(M===1){const per=Q.n<=20?Math.min(Q.n,10):15,rows=Math.ceil(Q.n/per),y=108+rows*15+12,r=Q.ok[0]/Q.n;
       pop(0,128,80,()=>{ctx.font='22px "'+PS+'"';ctx.textAlign='center';ctx.fillStyle=Q.pass?'#e8407a':'#5a6aa8';ctx.fillText(Q.ok[0]+'/'+Q.n,128,88)});
       pop(1,128,108+rows*7,()=>resDots(Q.res[0],Q.n,108));
       const msg=normMsg(r);
       pop(2,128,y-5,()=>hgTxt(msg,128,y,13,r>=0.7?'#ffcf3a':'#7a8ad8','Mochiy Pop One'));
-      pop(3,128,y+15,()=>txt(Q.newBest&&(frame>>4)%2?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0)+'/'+Q.n,128,y+18,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'))}
+      pop(3,128,y+15,()=>txt(Q.newBest&&(Q.shot||(frame>>4)%2)?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0)+'/'+Q.n,128,y+18,9,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'))}
     else{const a=Q.score[pl],b=Q.score[op],w=Q.shot?(a>b?'1Pの勝ち！':a<b?'2Pの勝ち！':'引き分け'):a>b?'勝ち！':a<b?'負け…':'引き分け';
       [[pl,76],[op,180]].forEach(([p,x],j)=>pop(j,x,128,()=>{txt(Q.shot?(p?'2P':'1P'):p===pl?'あなた':'相手',x,108,10,PCOL[p],'Mochiy Pop One','center');
         txt(String(Q.score[p]),x,132,18,PCOL[p],PS,'center');txt('点',x+(String(Q.score[p]).length*9)+12,132,9,'#8a5a8a','DotGothic16','center');
