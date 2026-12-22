@@ -137,7 +137,7 @@ const duoOn=()=>(state==='quiz'&&G&&G.mode===2)||(state==='chara'&&sMode===2);
 /* タップ / クリック: さかさまの キャンバスは 座標も さかさまに */
 function cPos(e,c){const r=c.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*256,y=(e.clientY-r.top)/r.height*256;if(c===cv2){x=256-x;y=256-y}return{x,y}}
 for(const[c,pl]of[[cv,0],[cv2,1]]){
-  c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
+  c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(TAPDBG){const r=c.getBoundingClientRect(),vv=window.visualViewport,cs=getComputedStyle(document.body);lastTap[pl]={x:q.x,y:q.y,f:frame,t:'cY '+Math.round(e.clientY)+' top '+Math.round(r.top)+' h '+Math.round(r.height)+' vvTop '+(vv?Math.round(vv.offsetTop):'-')+' vvH '+(vv?Math.round(vv.height):'-')+' inH '+innerHeight+' pad '+cs.paddingTop+' sa '+(navigator.standalone?1:0)}}if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const q=cPos(e,c);hover={pl,x:q.x,y:q.y,mv:1}});
   c.addEventListener('pointerleave',()=>{hover=null});
   // Xにシェア：スマホの 共有は タップを はなした ときに よぶ ひつようが ある
@@ -758,7 +758,7 @@ function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],L=Q.topPrev||[];
 function openAdminBox(){if(SHB)return;shbCSS();sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb ad';el.appendChild(bx);
   const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
-  bx.appendChild(mk('h2','','管理モード'));const body=mk('div');bx.appendChild(body);const msg=mk('div','ms','');
+  bx.appendChild(mk('h2','','管理モード'));{const tb=mk('button','sub',TAPDBG?'タップ確認：ON（押すとOFF）':'タップ確認：OFF（押すとON）');tb.onclick=()=>{TAPDBG=!TAPDBG;LS.set('qiz48-tapdbg',TAPDBG);tb.textContent=TAPDBG?'タップ確認：ON（押すとOFF）':'タップ確認：OFF（押すとON）'};bx.appendChild(tb)}const body=mk('div');bx.appendChild(body);const msg=mk('div','ms','');
   const ft=mk('div','ft'),cl=mk('button','sub','閉じる');cl.onclick=closeShareBox;ft.append(cl);bx.appendChild(ft);bx.appendChild(msg);
   const say=t=>{msg.textContent=t};
   const render=async()=>{body.textContent='';const T=window.QizTop;
@@ -1277,13 +1277,21 @@ function update(){pollPad();
   if(SHB){clearInput();frame++;return}
   if(state==='title')titleUpdate();else if(state==='rank')rankUpdate();else if(state==='chara')charaUpdate();else if(state==='setup')setupUpdate();else if(state==='quiz')quizUpdate();
   clearInput();frame++}
+// タップ確認モード（管理モードで ON/OFF）：さいごに タップした 位置に 十字を 出す
+let TAPDBG=!!LS.get('qiz48-tapdbg',false);const lastTap=[null,null];
+function drawTapDbg(){if(!TAPDBG)return;const duo=document.body.classList.contains('duo');
+  for(let p=0;p<(duo?2:1);p++){const T=lastTap[p];ctx=p?ctx2:ctx1;ctx.setTransform(SS,0,0,SS,0,0);
+    for(let x=0;x<=256;x+=32){ctx.fillStyle='rgba(0,255,255,.25)';ctx.fillRect(x,0,0.5,256);ctx.fillRect(0,x,256,0.5)}
+    if(T){ctx.fillStyle='#ff0040';ctx.fillRect(T.x-8,T.y-0.5,16,1);ctx.fillRect(T.x-0.5,T.y-8,1,16);ctx.strokeStyle='#ff0040';ctx.lineWidth=0.8;ctx.beginPath();ctx.arc(T.x,T.y,4,0,7);ctx.stroke();
+      ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,256,18);ctx.font='6px sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffff80';ctx.fillText('x '+T.x.toFixed(1)+' y '+T.y.toFixed(1),2,7);ctx.fillText(T.t,2,15)}}
+  ctx=ctx1}
 function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
   if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='rank')drawRank();else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
   else{qzDraw(G,0);if(G.pause)drawPause(G,0);
     if(G.mode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;qzDraw(G,1);if(G.pause)drawPause(G,1);ctx=ctx1}}}
 let last=0,acc=0;const STEP=1000/60;
 function loop(ts){requestAnimationFrame(loop);if(!last)last=ts;acc+=Math.min(250,ts-last);last=ts;
-  let n=0;while(acc>=STEP&&n<8){update();acc-=STEP;n++}if(n){draw();qzSndSync()}musicTick()}
+  let n=0;while(acc>=STEP&&n<8){update();acc-=STEP;n++}if(n){draw();drawTapDbg();qzSndSync()}musicTick()}
 window.__qiz={get state(){return state},get G(){return G},CFG,start:m=>startQuiz(m),shots:()=>[shotResult(G)].concat(shotQuiz(G))};
 /* Webフォントの 文字が あとから とどいたら、測りなおす */
 try{document.fonts.addEventListener('loadingdone',()=>{if(G)G.cache={}})}catch(e){}
