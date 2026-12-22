@@ -1162,7 +1162,7 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
     hgTxt(M===2?'ふたりで対戦':'ひとりで挑戦',128,62,12,'#ffffff','Mochiy Pop One');
     tx.forEach(([s,c],i)=>txt(s,128,90+i*19,11,c,'DotGothic16','center'));
     if(M===1){txt('〔矢印で選んで Zで決定｜答えをタップして答える〕',128,176,9,'#8a5a8a','DotGothic16','center');
-      if(Q.surv){txt(topText(),128,162,9,'#e8a010','DotGothic16','center');drawSticks(Q,113,194);txt(best,128,189,9,'#c07aa0',PS,'center')}else txt(best,128,196,9,'#c07aa0',PS,'center');
+      if(Q.surv){fitTxt(topText(),162,198,9,'#e8a010');drawSticks(Q,113,194);txt(best,128,189,9,'#c07aa0',PS,'center')}else txt(best,128,196,9,'#c07aa0',PS,'center');
       if(t>30)blink(240,'〔Zでスタート｜タップでスタート〕',11)}
     else{for(let p=0;p<2;p++){const x=p===pl?76:180,r=Q.ready[p];qzRound(x-44,172,88,32,7,r?PCOL[p]:'#eadcea');
         txt(p===pl?'あなた':'相手',x,185,10,r?'#ffffff':'#8a5a8a','Mochiy Pop One','center');txt(r?'準備 OK!':'待ってるよ',x,199,9,r?'#ffffff':'#8a5a8a','DotGothic16','center')}
@@ -1246,6 +1246,8 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
       ctx.restore()}}
   if(Q.surv&&Q.life===1&&(ph==='ask'||ph==='judge'))pinchFx(Q);
   ctx.lineWidth=1;ctx.restore();ctx.textAlign='left'}
+// まんなか ぞろえの 1行：幅 w に 入るまで 文字を 小さく する
+function fitTxt(s,y,w,size,col){for(;;size-=0.5){ctx.font=`${size}px "DotGothic16"`;if(size<=6||ctx.measureText(s).width<=w)break}txt(s,128,y,size,col,'DotGothic16','center')}
 /* スタートの まえ（縦長・ひとり用） */
 function introT(Q,tx,best){const f=TL.big?1:0,py=f?62:52,ph=VH-py-(f?56:44),u=clamp((VH-340)/130,0,1),fs=11+Math.round(u*3),PS='Press Start 2P';
   outlineText('QIZ48',f?42:36,f?22:18,'#ffcf3a',C.ink,PS);
@@ -1253,7 +1255,7 @@ function introT(Q,tx,best){const f=TL.big?1:0,py=f?62:52,ph=VH-py-(f?56:44),u=cl
   const L=tx.slice(0,Q.surv?3:4).map(a=>[a[0],a[1],fs+(a[0].length>17?-1:1)]);if(Q.surv)L.push(['ポーズはできないよ','#e8407a',fs],['アプリを切り替えても時間は進むよ','#e8407a',fs-1],['休むときは 答えの画面で','#8a5a8a',fs-1]);L.push(['〔矢印で選んで Zで決定｜答えをタップして答える〕','#8a5a8a',fs-1]);
   const foot=Q.surv?62+u*10:34,y0=py+30,y1=py+ph-foot,st=Math.min(33,(y1-y0-6)/L.length),y=(y0+y1)/2-st*(L.length-1)/2;
   L.forEach(([s,c,z],i)=>txt(s,128,y+i*st+z*0.36,z,c,'DotGothic16','center'));
-  if(Q.surv){txt(topText(),128,y1+10+u*3,10,'#e8a010','DotGothic16','center');txt(best,128,y1+24+u*7,10,'#c07aa0',PS,'center');drawSticks(Q,113,y1+34+u*9)}else txt(best,128,py+ph-14,11,'#c07aa0',PS,'center');
+  if(Q.surv){fitTxt(topText(),y1+10+u*3,218,10,'#e8a010');txt(best,128,y1+24+u*7,10,'#c07aa0',PS,'center');drawSticks(Q,113,y1+34+u*9)}else txt(best,128,py+ph-14,11,'#c07aa0',PS,'center');
   if(Q.t>30)blink(VH-(f?24:18),'〔Zでスタート｜タップでスタート〕',15)}
 /* けっか（縦長・ひとり用）。pop=1つずつ ドンと 出す */
 const survMsg=sc=>sc>=30?'伝説のファン！':sc>=20?'すごい！ ファンのかがみ！':sc>=10?'なかなかの物知り！':sc>=5?'もう少し！':'次はがんばろう！';
@@ -1269,7 +1271,7 @@ function resultT(Q,pop){const t=Q.t,PS='Press Start 2P',f=TL.big?1:0,sc=Q.ok[0],
   else{const a=nx(dots*18+4);pop(1,128,a+dots*9,()=>{for(let i=0;i<Q.n;i++){const row=Math.floor(i/10),n=Math.min(10,Q.n-row*10),ok=Q.res[0][i];txt(ok?'○':'×',128-(n-1)*10.5+(i%10)*21,a+16+row*18,15,ok?'#e8407a':'#5a6aa8','DotGothic16','center')}})}
   {const a=nx(f?28:24),m=Q.surv?survMsg(sc):normMsg(sc/Q.n),good=Q.surv?sc>=10:sc/Q.n>=0.7;pop(2,128,a+14,()=>hgTxt(m,128,a+20,f?17:15,good?'#ffcf3a':'#7a8ad8','Mochiy Pop One'))}
   {const a=nx(f?18:16);pop(3,128,a+8,()=>txt(Q.newBest&&(frame>>4)%2?'NEW RECORD!':'BEST '+(BEST[bestKey()]||0)+(Q.surv?'':'/'+Q.n),128,a+13,11,Q.newBest?'#e8a010':'#8a5a8a',PS,'center'))}
-  if(Q.surv){const a=nx(15);if(t>RVEND){const tm=Q.topMsg&&frame-Q.topMsg[1]<300?Q.topMsg[0]:topText();txt(Q.topNew&&(frame>>4)%2?'★ '+tm+' ★':tm,128,a+11,tm.length>24?9:10,Q.topNew?'#e8407a':'#e8a010','DotGothic16','center')}}
+  if(Q.surv){const a=nx(15);if(t>RVEND){const tm=Q.topMsg&&frame-Q.topMsg[1]<300?Q.topMsg[0]:topText();fitTxt(Q.topNew&&(frame>>4)%2?'★ '+tm+' ★':tm,a+11,220,Q.topMsg?11:10,Q.topNew?'#e8407a':'#e8a010')}}
   if(ch&&t>RV0){const ok=Q.pass,k=ch/80,tt=t-RV0;ctx.fillStyle='rgba(90,42,90,.16)';ctx.beginPath();ctx.ellipse(128,yb-5,k*22,k*4,0,0,7);ctx.fill();
     ctx.save();ctx.translate(128,yb-5-(ok&&t>RVEND?Math.abs(Math.sin(t*0.09))*5:0));ctx.scale(k,k);drawChara(CHARA[0],t<RVEND?'idle':ok?'ok':'ng',Math.max(60,tt),(frame%180)<8);ctx.restore()}}
 /* ポーズ（サバイバルでは 使えない）と、サバイバルの「やめる？」 */
