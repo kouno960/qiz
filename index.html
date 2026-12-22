@@ -80,15 +80,20 @@ const cv=document.getElementById('c'),cv2=document.getElementById('c2');
 const ctx1=cv.getContext('2d'),ctx2=cv2.getContext('2d');let ctx=ctx1;
 const SS=3;
 /* ---------- 画面の 高さ ----------
-   論理の 幅は いつも 256。高さ VH は ふつう 256（正方形）。ひとり用を スマホの 縦画面で 遊ぶときだけ 340〜540 に のばす（TALL）。
+   論理の 幅は いつも 256。高さ VH は ふつう 256（正方形）。ひとり用を 縦画面で 遊ぶときだけ のばす（TALL）。
+     スマホ：340〜540。キャラは 下、問題と 答えは 上で はばいっぱい
+     iPadなど（PAD）：290〜409。キャラは 右、問題の わくと 答えの ボタンを 縦に のばす（正方形と 同じ 並べ方）
    二人用と シェア画像は いつも 正方形。lay() に わたした 関数は 高さが かわるたびに よばれて、ボタンなどの 位置を きめなおす */
-const VH_MIN=340,VH_MAX=540,LAYS=[];let VH=256,TALL=false;
+const VH_MIN=340,VH_MAX=540,PD_MIN=290,PD_MAX=410,LAYS=[];let VH=256,TALL=false,PAD=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lay=f=>{LAYS.push(f);f()},setR=(L,A)=>A.forEach((a,i)=>Object.assign(L[i],{x:a[0],y:a[1],w:a[2],h:a[3]}));
-function setVH(v){VH=v;TALL=v>256;for(const f of LAYS)f()}
-function inSquare(f){if(!TALL)return f();const v=VH;setVH(256);try{return f()}finally{setVH(v)}}
-// 縦長の クイズ画面：top〜bot が 問題と 答え、その下が キャラ（右）と ふきだし（左）。cs=キャラの 大きさ、qh=問題の わく、a=答えの 始まり、th=並べかえ・線つなぎの 題の わく
+function setVH(v,pad){VH=v;TALL=v>256;PAD=TALL&&!!pad;for(const f of LAYS)f()}
+function inSquare(f){if(!TALL)return f();const v=VH,p=PAD;setVH(256);try{return f()}finally{setVH(v,p)}}
+// 縦長の クイズ画面：top〜bot が 問題と 答え、その下が キャラ（右）と ふきだし（左）。cs=キャラの 大きさ、fy=足もと、qh=問題の わく、a=答えの 始まり、th=並べかえ・線つなぎの 題の わく、bx・bw=答えの ボタンの 左と 幅、pw=答えの パネルの 幅
 const TL={};
-lay(()=>{const s=TL.cs=clamp(0.7+(VH-344)/300,0.7,1.3);TL.fy=VH-9;TL.big=VH>=410;TL.top=TL.big?56:46;TL.bot=Math.round(TL.fy-113*s-5);
+lay(()=>{if(PAD){const e=VH-256;TL.cs=clamp(0.9+(VH-306)/400,0.9,1);TL.fy=VH-7;TL.big=false;TL.top=46;TL.bot=VH-11;TL.bx=12;TL.bw=165;TL.pw=170;
+    TL.qh=Math.round(clamp(62+e*0.42,72,114));TL.a=TL.top+TL.qh+7;TL.ah=TL.bot-TL.a;TL.th=50;
+    TL.th1=Math.round(clamp(26+e*0.1,28,40));TL.tg=Math.round(clamp(5+e*0.05,6,11));TL.t0=VH-34-TL.th1*3-TL.tg*2;return}
+  TL.bx=10;TL.bw=TL.pw=236;const s=TL.cs=clamp(0.7+(VH-344)/300,0.7,1.3);TL.fy=VH-9;TL.big=VH>=410;TL.top=TL.big?56:46;TL.bot=Math.round(TL.fy-113*s-5);
   const H=TL.bot-TL.top;TL.qh=Math.round(clamp(H*0.36,64,126));TL.a=TL.top+TL.qh+8;TL.ah=TL.bot-TL.a;TL.th=TL.big?54:46;
   TL.zx=12;TL.zw=Math.round(236-74*s);TL.zy=TL.bot+6;TL.zh=VH-10-TL.zy;
   const av=TL.bot-38;TL.th1=Math.round(clamp(av*0.145,28,44));TL.tg=Math.round(clamp(av*0.034,6,10));TL.t0=TL.bot-20-TL.th1*3-TL.tg*2}); // タイトルの ボタン：高さ th1・すきま tg・1つめの 位置 t0
@@ -331,14 +336,14 @@ sndUI();
 
 /* ---------- 画面の大きさ ---------- */
 const bar=document.getElementById('bar'),help=document.getElementById('help');
-// ホーム画面から ひらくと ステータスバーの下まで 広がるので、安全領域（body の padding）を ひいて はかる。ひとり用で 縦に 余っていれば 画面を 縦に のばす
+// ホーム画面から ひらくと ステータスバーの下まで 広がるので、安全領域（body の padding）を ひいて はかる。ひとり用で 縦に 余っていれば 画面を 縦に のばす（幅の ある タッチの 画面＝iPadなどは PAD の 並べ方）
 function resize(){if(SHB&&document.activeElement&&document.activeElement.tagName==='INPUT')return; // 文字を 入れている あいだ（キーボードが 出ている）は かえない
-  const duo=document.body.classList.contains('duo');const bh=bar.offsetHeight||36;let s,v=256;
+  const duo=document.body.classList.contains('duo');const bh=bar.offsetHeight||36;let s,v=256,pad=false;
   const cs=getComputedStyle(document.body),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
   const vv=window.visualViewport,W=Math.min(innerWidth,vv?vv.width:innerWidth)-pl-pr,H=Math.min(innerHeight,vv?vv.height:innerHeight)-pt-pb;
   if(duo)s=Math.min(W-12,(H-bh-28)/2);
-  else{const aw=W-16,ah=H-bh-24;s=Math.min(aw,ah);if(aw>=120&&ah/aw*256>=VH_MIN){s=aw;v=Math.min(VH_MAX,Math.floor(ah/aw*256))}}
-  s=Math.max(120,Math.floor(s));if(v!==VH){cv.height=v*SS;setVH(v);if(G)G.cache={}}
+  else{const aw=W-16,ah=H-bh-24,h=Math.floor(ah/aw*256);s=Math.min(aw,ah);pad=aw>=600&&navigator.maxTouchPoints>0&&h>=PD_MIN&&h<PD_MAX;if(pad||(aw>=120&&h>=VH_MIN)){s=aw;v=Math.min(VH_MAX,h)}}
+  s=Math.max(120,Math.floor(s));if(v!==VH||pad!==PAD){cv.height=v*SS;setVH(v,pad);if(G)G.cache={}}
   for(const c of[cv,cv2])c.style.width=s+'px';cv.style.height=Math.round(s*VH/256)+'px';cv2.style.height=s+'px'}
 /* iPhoneの ホーム画面アプリの ずれなおし：
    横向きから 縦向きに もどしたとき（や キーボードを とじたとき）、iOSが ステータスバーの 高さぶん（約60px）の 見えない スクロールを のこすことがある。
@@ -509,7 +514,7 @@ const qzK=Q=>Q.list[Q.i]?Q.list[Q.i].k:'4';
 const qzQ=Q=>Q.list[Q.i].q,qzOX=Q=>qzK(Q)==='ox',qzNc=Q=>qzOX(Q)?2:4,qzAns=Q=>{const q=qzQ(Q);return qzOX(Q)?(q[1]?0:1):q[5]};
 const qzTmax=Q=>({ox:QZ_TOX,num:QZ_TNUM,ord:QZ_TORD,mat:QZ_TMAT,hy:HY_WAIT})[qzK(Q)]||QZ_T4;
 const qzChoice=Q=>{const k=qzK(Q);return k==='4'||k==='ox'||k==='hy'};
-function qzBox(Q,k){if(TALL){if(qzOX(Q)){const h=Math.min(TL.ah-2,156);return{x:k?132:10,y:TL.a+Math.round((TL.ah-h)/2),w:114,h}}const st=TL.ah/4;return{x:10,y:Math.round(TL.a+k*st),w:236,h:Math.round(st-6)}}
+function qzBox(Q,k){if(TALL){if(qzOX(Q)){const h=Math.min(TL.ah-2,PAD?140:156),w=(TL.bw-8)/2;return{x:k?TL.bx+TL.bw-w:TL.bx,y:TL.a+Math.round((TL.ah-h)/2),w,h}}const st=TL.ah/4;return{x:TL.bx,y:Math.round(TL.a+k*st),w:TL.bw,h:Math.round(st-6)}}
   return qzOX(Q)?{x:k?96:14,y:124,w:76,h:96}:{x:12,y:120+k*30,w:166,h:26}}
 function qzHit(Q,q){for(let k=0;k<qzNc(Q);k++){if(inRect(q,qzBox(Q,k)))return k}return -1}
 function qzAsk(Q){if(Q.surv&&Q.life===1&&!Q.pinchF){Q.pinchF=frame;tone(220,0.5,'sawtooth',0.05,0,2);drumNoise(0.5,0.08,'highpass',3000,0)}
@@ -564,8 +569,8 @@ function hyStep(Q,IN){const H=Q.hy,len=[...qzQ(Q)[0]].length,M=Q.mode;
   H.tried[p]=true;H.ph='read';H.buzz=-1;Q.time=Math.max(Q.time,180);qzSE('qng')} // まちがい（おてつき）: あいての ばん
 /* ----- 数字入力: テンキー ----- */
 const NKEY=['1','2','3','4','5','6','7','8','9','消す','0','OK'];
-const nBox=k=>{if(!TALL)return{x:12+(k%3)*56,y:148+Math.floor(k/3)*22,w:54,h:20};const y0=TL.a+NDISP.h+7,rh=(TL.bot-y0)/4;return{x:10+(k%3)*80,y:Math.round(y0+Math.floor(k/3)*rh),w:76,h:Math.round(rh-5)}},NDISP={};
-lay(()=>Object.assign(NDISP,TALL?{x:10,y:TL.a,w:236,h:TL.big?34:28}:{x:12,y:120,w:166,h:24}));
+const nBox=k=>{if(!TALL)return{x:12+(k%3)*56,y:148+Math.floor(k/3)*22,w:54,h:20};const y0=TL.a+NDISP.h+7,rh=(TL.bot-y0)/4,cw=PAD?57:80;return{x:TL.bx+(k%3)*cw,y:Math.round(y0+Math.floor(k/3)*rh),w:cw-(PAD?5:4),h:Math.round(rh-5)}},NDISP={};
+lay(()=>Object.assign(NDISP,TALL?{x:TL.bx,y:TL.a,w:TL.bw,h:TL.big?34:28}:{x:12,y:120,w:166,h:24}));
 function numPress(Q,p,key){let v=Q.val[p];if(key==='消す'){Q.val[p]=v.slice(0,-1);qzSE('qsel');return}
   if(key==='OK'){if(v!==''){Q.val[p]=String(Number(v));qzAnswer(Q,p,1)}return}
   if(v.length<8){Q.val[p]=(v==='0'?'':v)+key;qzSE('qsel')}}
@@ -578,8 +583,8 @@ function numInput(Q,p,I){const c=Q.cur[p];
   if(I.tap){for(let k=0;k<12;k++)if(inRect(I.tap,nBox(k))){Q.cur[p]=k;numPress(Q,p,NKEY[k]);return}}
   if(I.ok)numPress(Q,p,NKEY[Q.cur[p]])}
 /* ----- 並べかえ: じゅんばんに タップ ----- */
-const oBox=k=>{if(!TALL)return{x:12,y:120+k*28,w:176,h:24};const y0=TL.top+TL.th+8,rh=(OBTN[0].y-4-y0)/4;return{x:10,y:Math.round(y0+k*rh),w:236,h:Math.round(rh-6)}},OBTN=[{},{}];
-lay(()=>{const h=TL.big?33:27;setR(OBTN,TALL?[[10,TL.bot-h,84,h],[102,TL.bot-h,144,h]]:[[194,120,50,52],[194,178,50,52]])});
+const oBox=k=>{if(!TALL)return{x:12,y:120+k*28,w:176,h:24};const y0=TL.top+TL.th+8,rh=(OBTN[0].y-4-y0)/4;return{x:TL.bx,y:Math.round(y0+k*rh),w:TL.bw,h:Math.round(rh-6)}},OBTN=[{},{}];
+lay(()=>{const h=TL.big?33:PAD?30:27;setR(OBTN,PAD?[[12,TL.bot-h,54,h],[73,TL.bot-h,104,h]]:TALL?[[10,TL.bot-h,84,h],[102,TL.bot-h,144,h]]:[[194,120,50,52],[194,178,50,52]])});
 function ordAct(Q,p,a){const v=Q.val[p];
   if(a<4){const i=v.indexOf(a);if(i>=0)v.splice(i,1);else{v.push(a);if(v.length===3)for(let k=0;k<4;k++)if(!v.includes(k))v.push(k)}qzSE('qsel');return}
   if(a===4){if(v.length){v.pop();if(v.length===3)v.pop();qzSE('qsel')}return}
@@ -592,7 +597,7 @@ function ordInput(Q,p,I){const c=Q.cur[p];
 /* ----- 線つなぎ: 左と右を えらんで つなぐ ----- */
 const mBoxY=k=>{const y0=TL.top+TL.th+(TL.big?22:17),rh=(MBTN[0].y-3-y0)/4;return{y:Math.round(y0+k*rh),h:Math.round(rh-6)}};
 const mL=k=>TALL?{x:10,w:100,...mBoxY(k)}:{x:12,y:120+k*27,w:90,h:23},mR=k=>TALL?{x:146,w:100,...mBoxY(k)}:{x:154,y:120+k*27,w:90,h:23},MBTN=[{},{}];
-lay(()=>{const h=TL.big?32:26;setR(MBTN,TALL?[[10,TL.bot-h,84,h],[102,TL.bot-h,144,h]]:[[12,229,100,19],[144,229,100,19]])});
+lay(()=>{const h=TL.big?32:PAD?30:26;setR(MBTN,TALL?[[10,TL.bot-h,84,h],[102,TL.bot-h,144,h]]:[[12,229,100,19],[144,229,100,19]])});
 function matAct(Q,p,a){const v=Q.val[p];
   if(a===8){v.p=[-1,-1,-1,-1];v.s=null;qzSE('qsel');return}
   if(a===9){if(v.p.every(x=>x>=0))qzAnswer(Q,p,1);return}
@@ -831,15 +836,15 @@ function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24
   txt('BEST（この端末） '+(BEST[bestKey()]||0)+'問',128,208,9,'#c07aa0','DotGothic16','center');
   if(s!=='off')txt('TOP5は1台に1つ。最高を更新したら登録できるよ',128,219,8,'#8a5a8a','DotGothic16','center');
   txt('サバイバル中はポーズできないよ（時間は止まらない）',128,234,8,'#ffcf3a','DotGothic16','center')}
-  if(rT>20)blink(TALL?VH-18:246,'〔Zでキャラ選びへ｜タップでキャラ選びへ〕',TALL?13:10);
+  if(rT>20)blink(TALL?VH-(PAD?14:18):246,'〔Zでキャラ選びへ｜タップでキャラ選びへ〕',TALL?13:10);
   arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'戻る',hover&&inRect(hover,CBACK),TALL?10:8)}
 const topMsg2=s=>s==='off'?['みんなのTOPは','kouno960.github.io/qiz 版で見られるよ']:s==='err'?['つながりません','（自分のBESTは残るよ）']:['読みこみ中…',''];
 // TOP5 の 画面（縦長）
-function drawRankT(s){const py=38,ph=VH-38-38,top=py+26,foot=TL.big?82:66,y0=top+(TL.big?24:20),yb=py+ph-foot,f=TL.big?1:0;
+function drawRankT(s){const lo=clamp((340-VH)/50,0,1),py=38-lo*5,ph=VH-py-38+lo*7,top=py+26,foot=TL.big?82:66-lo*4,y0=top+(TL.big?24:20-lo*2),yb=py+ph-foot,f=TL.big?1:0;
   arPanel(10,py,236,ph,'みんなのTOP5（サバイバル）',26,14);txt('全部・ミックス・3回間違えたら終わり',128,top+(f?16:14),10,'#8a5a8a','DotGothic16','center');
   if(s!=='ok'){const m=topMsg2(s),y=(y0+yb)/2;txt(m[0],128,y-6,15,C.ink,'Mochiy Pop One','center');txt(m[1],128,y+16,11,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,(y0+yb)/2,11,C.ink,'DotGothic16','center');
-    const h1=Math.round(clamp((yb-y0)*0.24,38,62)),st=clamp((yb-y0-h1-8)/4,20,46),MC=['#ffcf3a','#c8d0e0','#e0a070'];
+    const h1=Math.round(clamp((yb-y0)*0.24,38-lo*4,62)),st=clamp((yb-y0-h1-8)/4,18.5,46),MC=['#ffcf3a','#c8d0e0','#e0a070'];
     for(let i=0;i<Math.min(TOP_N,L.length);i++){const e=L[i];
       if(i===0){const t=frame,y=y0,h=h1; // 1位：世界一位のヲタク（金色に 光る）
         ctx.save();ctx.shadowColor='#ffcf3a';ctx.shadowBlur=9+Math.sin(t*0.15)*5;qzRound(18,y,220,h,8,'#ffcf3a');ctx.restore();
@@ -886,10 +891,10 @@ function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],me=Q.topMe;sfx.i
   document.body.appendChild(el);SHB={el,urls:[],onClose:cancel};setTimeout(()=>{try{inp.focus()}catch(e){}},50)}
 /* ----- 「間違ってるかも？」：問題の まちがいを 作った人に しらせる（ひとり用の 答えの画面と ふり返り。GitHub Pages版だけ） ----- */
 const REP_WHY=['答えが違う','情報が古い','文章がおかしい','その他'],RPT={};let REPD=LS.get('qiz48-rep',[]);if(!Array.isArray(REPD))REPD=[];
-lay(()=>Object.assign(RPT,TALL?{x:TL.zx,y:VH-12-(TL.big?25:21),w:TL.zw,h:TL.big?25:21}:{x:185,y:46,w:64,h:15}));
+lay(()=>Object.assign(RPT,PAD?{x:186,y:48,w:64,h:17}:TALL?{x:TL.zx,y:VH-12-(TL.big?25:21),w:TL.zw,h:TL.big?25:21}:{x:185,y:46,w:64,h:15}));
 const repOn=()=>TOP_ON&&!!(window.QizTop&&window.QizTop.report),repDone=e=>!!e&&REPD.includes(e.id);
 function repBtn(B,e,hv){const d=repDone(e);qzRound(B.x,B.y,B.w,B.h,B.h/2,d?'#d8ccd8':hv?'#ff9cc8':'#8a5ab8');qzRound(B.x+1,B.y+1,B.w-2,B.h-2,B.h/2-1,d?'#eee6ee':hv?'#ffe0ee':'#fff4fb');
-  txt(d?'知らせたよ':'間違ってるかも？',B.x+B.w/2,B.y+B.h/2+(TALL?4:2.6),TALL?(B.w>118?12:11):7.5,d?'#a898a8':'#7a4aa8','DotGothic16','center')}
+  txt(d?'知らせたよ':'間違ってるかも？',B.x+B.w/2,B.y+B.h/2+(B.w>90?4:2.6),B.w>118?12:B.w>90?11:7.5,d?'#a898a8':'#7a4aa8','DotGothic16','center')}
 const repText=e=>{const q=e.q;return(e.k==='ord'?q.t+'：'+q.items.join('／'):e.k==='mat'?q.t+'：'+q.L.join('／')+' ― '+q.R.join('／'):q[0]).slice(0,300)};
 function openReport(e){if(SHB||!e||repDone(e))return;shbCSS();sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb';el.appendChild(bx);
@@ -1013,13 +1018,24 @@ function qzBooth(x,fy,used,ci=0){const W=34,H=42,P=BOOTH_COL[ci]||BOOTH_COL[0];
   R(x+3,fy-6,W-6,2,'rgba(255,255,255,.2)')}
 /* キャラと 回答席は 正方形の ときの 位置（右下・下は y=238）で かいて、縦長では TL.cs ばいに して 右下に よせる */
 function inChar(f){ctx.save();if(TALL){ctx.translate(254-255*TL.cs,TL.fy-238*TL.cs);ctx.scale(TL.cs,TL.cs)}f();ctx.restore()}
-/* 縦長：キャラの 左の ふきだし。bk=文字を 点滅、dy=上下に ずらす */
+/* フキダシの 話し方：ぺりちゃんは「ぺりぺり（…）」、最強スマイルちゃんは 語尾に「スマ」。文の「¦」は ことばの 切れ目（ここで 折りかえす。かくときは 消える） */
+const VOICE={peri:s=>'ぺりぺり\n（'+s+'）',smile:s=>s.replace(/[ねよ]$/,'')+'スマ'};
+const voice=s=>{const f=VOICE[CHARAS[CHARA[0]].id];return f?f(s):s};
+// 1行に 入れば 1行。だめなら 改行で わけて、ことばの 切れ目で 折りかえす（1つの ことばが 入らないときだけ 1文字ずつ）
+function phWrap(s,w){const W=t=>ctx.measureText(t.trimEnd()).width,one=s.replace(/[¦\n]/g,'');if(W(one)<=w)return[one];const out=[];
+  for(const seg of s.split('\n')){let ln='';for(const p of seg.split('¦')){if(W(ln+p)<=w){ln+=p;continue}if(ln)out.push(ln.trimEnd());const L=qzWrap(p,w);if(L.length>1)out.cut=1;ln=L.pop()||'';out.push(...L)}if(ln)out.push(ln.trimEnd())}return out}
 const BUBC={};
-function bubble(Q,s,bk,dy=0){s=KT(s);const x=TL.zx,w=TL.zw,r=qzFitH(Q||{cache:BUBC},'bb'+s,s,w-16,[14,13,12,11,10],44,4),lh=r.sz+4,h=lh*r.L.length+13;
+function bubFit(ca,s,w,sizes,h,ld){const k='bb|'+s+'|'+w+'|'+Math.round(h);if(ca[k])return ca[k];let r=null;for(const sz of sizes){ctx.font=`${sz}px "DotGothic16"`;const L=phWrap(s,w),fit=L.length*(sz+ld)-ld<=h;if(!r||!r.fit)r={sz,L,font:'DotGothic16',fit};if(fit&&!L.cut){r={sz,L,font:'DotGothic16',fit};break}}return ca[k]=r}
+/* 縦長の フキダシ：スマホは キャラの 左、iPadは 頭の 上（top より 下に おさめる）。bk=文字を 点滅、dy=上下に ずらす */
+function bubble(Q,s,bk,dy=0,top=TL.a){s=voice(KT(s));const ca=Q?Q.cache:BUBC,ink=bk&&(frame>>4)%2?'#ff5a8a':C.ink;
+  if(PAD){const tip=Math.round(TL.fy-116*TL.cs),hx=254-36*TL.cs,x=182,w=70,r=bubFit(ca,s,w-7,[12,11,10,9,8,7],tip-7-top-8,3),lh=r.sz+3,h=lh*r.L.length+6,y=tip-7-h;
+    const tail=(d,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(hx-6+d,y+h-2);ctx.lineTo(hx+1,tip-d*1.6);ctx.lineTo(hx+7-d,y+h-2);ctx.fill()};
+    qzRound(x-1.5,y-1.5,w+3,h+3,9,C.ink);tail(-1.5,C.ink);qzRound(x,y,w,h,8,'#ffffff');tail(1,'#ffffff');qzLines(r,x+w/2,y+r.sz+2.5,lh,ink,'center',null);return}
+  const x=TL.zx,w=TL.zw,r=bubFit(ca,s,w-16,[14,13,12,11,10],44,4),lh=r.sz+4,h=lh*r.L.length+13;
   const cy=Math.round(clamp(TL.fy-90*TL.cs+dy,TL.zy+h/2+2,VH-14-h/2)),y=cy-Math.round(h/2);
   const tail=(d,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+w-2,cy-6+d);ctx.lineTo(x+w+11-d*1.6,cy+1);ctx.lineTo(x+w-2,cy+8-d);ctx.fill()};
   qzRound(x-1.5,y-1.5,w+3,h+3,11,C.ink);tail(-1.5,C.ink);qzRound(x,y,w,h,10,'#ffffff');tail(1,'#ffffff');
-  qzLines(r,x+w/2,y+r.sz+5,lh,bk&&(frame>>4)%2?'#ff5a8a':'#5a2a5a','center',null)}
+  qzLines(r,x+w/2,y+r.sz+5,lh,ink,'center',null)}
 /* 回答席に すわる ゆな（右下）. 考え中: まばたき / 正解: ジャンプ / 不正解: がっかり */
 function qzYuna(Q,pl,ph,t){inChar(()=>qzYuna1(Q,pl,ph,t))}
 function qzYuna1(Q,pl,ph,t){const jd=ph==='judge',ok=jd&&Q.okNow[pl],k=1.5,bx=190,fy=238,hx=219;
@@ -1095,7 +1111,7 @@ function drawNum(Q,pl,ph,t,locked){const q=qzQ(Q),v=Q.val[pl],me=PCOL[pl],jd=ph=
   for(let k=0;k<12;k++){const b=nBox(k),key=NKEY[k],on=!jd&&!locked&&(Q.cur[pl]===k&&!MOB()||hovOn(pl,b));
     pBtn(b,key,on||(key==='OK'&&v!==''&&!jd&&!locked),locked||jd||(key==='OK'&&v===''),key.length>1?(TALL?13:9):(TALL?17:11),key==='OK'?me:'#ff7aa8')}}
 // 並べかえ・線つなぎの 題の わく（縦長）
-function qTitleT(Q,s,sub){const y=TL.top,h=TL.th,tr=qzFitH(Q,'t',s,220,[15,14,13,12,11],16,3);qzRound(10,y,236,h,10,'rgba(255,255,255,.96)');qzLines(tr,128,sub?y+(TL.big?23:19):y+h/2+tr.sz*0.36,tr.sz+3,'#3a1a3a','center');if(sub)txt(sub,128,y+(TL.big?42:36),TL.big?12:11,'#8a5a8a','DotGothic16','center')}
+function qTitleT(Q,s,sub){const y=TL.top,h=TL.th,tr=qzFitH(Q,'t',s,220,[15,14,13,12,11,10.5,10],16,3);qzRound(10,y,236,h,10,'rgba(255,255,255,.96)');qzLines(tr,128,sub?y+(TL.big?23:19):y+h/2+tr.sz*0.36,tr.sz+3,'#3a1a3a','center');if(sub)txt(sub,128,y+(TL.big?42:36),TL.big?12:11,'#8a5a8a','DotGothic16','center')}
 function drawOrd(Q,pl,ph,t,locked){const q=qzQ(Q),v=Q.val[pl],me=PCOL[pl],jd=ph==='judge',T1=TALL,sub='〔上から順番にクリック｜上から順番にタップ〕';
   if(T1)qTitleT(Q,q.t,sub);else{qzRound(10,45,236,70,8,'rgba(255,255,255,.96)');const tr=qzFit(Q,'t',q.t,222,[11,10,9,8],1);qzLines(tr,128,72,tr.sz+3,'#3a1a3a','center');
   txt(sub,128,100,9,'#8a5a8a','DotGothic16','center')}
@@ -1132,25 +1148,25 @@ function drawMat(Q,pl,ph,t,locked){const q=qzQ(Q),v=Q.val[pl],me=PCOL[pl],jd=ph=
   if(!jd&&!locked&&Q.cur[pl]===9&&!MOB()&&(frame>>4)%2)R(MBTN[1].x+4,MBTN[1].y+MBTN[1].h-4,MBTN[1].w-8,2,'#ffcf3a')}
 /* こたえの パネル（正解・不正解のあと） */
 /* こたえの パネル（縦長・ひとり用） */
-function judgePanelT(Q,t){const q=qzQ(Q),k=qzK(Q),ok=Q.okNow[0],mine=Q.pick[0],X=TL.top,B=TL.bot,f=TL.big?1:0;
-  ctx.globalAlpha=Math.min(1,(t-24)/12);qzRound(10,X,236,B-X,11,'rgba(255,255,255,.97)');
-  hgTxt(ok?'正解！':mine<0?'時間切れ…':'残念…',128,X+(f?30:25),f?22:18,ok?'#ff5a8a':'#5a6ad8','Mochiy Pop One');
+function judgePanelT(Q,t){const q=qzQ(Q),k=qzK(Q),ok=Q.okNow[0],mine=Q.pick[0],X=TL.top,B=TL.bot,f=TL.big?1:0,W=TL.pw,cx=10+W/2;
+  ctx.globalAlpha=Math.min(1,(t-24)/12);qzRound(10,X,W,B-X,11,'rgba(255,255,255,.97)');
+  hgTxt(ok?'正解！':mine<0?'時間切れ…':'残念…',cx,X+(f?30:25),f?22:18,ok?'#ff5a8a':'#5a6ad8','Mochiy Pop One');
   let y=X+(f?48:40);
-  if(ok&&Q.combo[0]>=3){txt(Q.combo[0]+'Combo中！',128,y,f?13:11,'#e8a010','Mochiy Pop One','center');y+=f?17:14}
-  if(Q.surv&&!ok){txt(Q.life>0?'サイリウム 残り '+Q.life+'本':'サイリウムが全部消えた…',128,y,f?13:11,'#7a5ad8','Mochiy Pop One','center');y+=f?17:14}
-  if(k==='ord'||k==='mat'){txt(k==='ord'?'答え（上から順に）':'答え',128,y+2,f?13:11,'#e8407a','Mochiy Pop One','center');y+=7;
-    const st=Math.min(f?35:30,(B-10-y)/4);for(let i=0;i<4;i++){const s=k==='ord'?(i+1)+'. '+q.items[q.ans[i]]+'（'+q.notes[q.ans[i]]+'）':q.L[i]+' ─ '+q.R[q.ans[i]];
-      const r=qzFit1(Q,'j'+i,s,214,[14,13,12,11,10,9,8],12,st-3,1),lh=r.sz+1;qzLines(r,21,y+(st-lh*r.L.length)/2+r.sz,lh,'#3a1a3a','left',null);y+=st}}
+  if(ok&&Q.combo[0]>=3){txt(Q.combo[0]+'Combo中！',cx,y,f?13:11,'#e8a010','Mochiy Pop One','center');y+=f?17:14}
+  if(Q.surv&&!ok){txt(Q.life>0?'サイリウム 残り '+Q.life+'本':'サイリウムが全部消えた…',cx,y,f?13:11,'#7a5ad8','Mochiy Pop One','center');y+=f?17:14}
+  if(k==='ord'||k==='mat'){txt(k==='ord'?'答え（上から順に）':'答え',cx,y+2,f?13:11,'#e8407a','Mochiy Pop One','center');y+=7;
+    const st=Math.min(f?35:PAD?46:30,(B-10-y)/4);for(let i=0;i<4;i++){const s=k==='ord'?(i+1)+'. '+q.items[q.ans[i]]+'（'+q.notes[q.ans[i]]+'）':q.L[i]+' ─ '+q.R[q.ans[i]];
+      const r=qzFit1(Q,'j'+i,s,W-22,[14,13,12,11,10,9,8],12,st-3,1),lh=r.sz+1;qzLines(r,21,y+(st-lh*r.L.length)/2+r.sz,lh,'#3a1a3a','left',null);y+=st}}
   else{let as,ex;
     if(k==='num'){as='答え：'+q[2]+fmtN(q[1])+q[3];ex=q[4]}
-    else{as=qzOX(Q)?'答え：'+(qzAns(Q)?'×':'○'):'答え：'+'ABCD'[qzAns(Q)]+'　'+q[1+qzAns(Q)];ex=q[qzOX(Q)?2:6]}
-    const ar=qzFitH(Q,'a',as,212,[16,15,14,13,12,11],f?42:32,4);qzLines(ar,128,y+ar.sz-9,ar.sz+4,'#e8407a','center',null);y+=ar.sz-9+(ar.sz+4)*ar.L.length;
-    if(k==='num'){const v=Q.val[0];txt('あなた：'+(mine>=0&&v!==''?q[2]+fmtN(Number(v))+q[3]:'答えなし'),128,y-1,f?12:10,'#8a5a8a','DotGothic16','center');y+=f?16:13}
-    R(22,y-5,212,1,'#f0c0d8');
-    const exr=qzFitH(Q,'e',ex,212,[15,14,13,12,11,10,9,8],B-y-14,5);qzLines(exr,22,y+exr.sz+5,exr.sz+5,'#3a1a3a','left',null);y+=exr.L.length*(exr.sz+5)+8;
+    else{as=qzOX(Q)?'答え：'+(qzAns(Q)?'×':'○'):'答え：'+'ABCD'[qzAns(Q)]+'　'+(PAD?'\n':'')+q[1+qzAns(Q)];ex=q[qzOX(Q)?2:6]}
+    const ar=PAD?bubFit(Q.cache,as,W-24,[16,15,14,13,12,11],52,4):qzFitH(Q,'a',as,W-24,[16,15,14,13,12,11],f?42:32,4);qzLines(ar,cx,y+ar.sz-9,ar.sz+4,'#e8407a','center',null);y+=ar.sz-9+(ar.sz+4)*ar.L.length;
+    if(k==='num'){const v=Q.val[0];txt('あなた：'+(mine>=0&&v!==''?q[2]+fmtN(Number(v))+q[3]:'答えなし'),cx,y-1,f?12:10,'#8a5a8a','DotGothic16','center');y+=f?16:13}
+    R(22,y-5,W-24,1,'#f0c0d8');
+    const exr=qzFitH(Q,'e',ex,W-24,[15,14,13,12,11,10,9,8],B-y-14,5);qzLines(exr,22,y+exr.sz+5,exr.sz+5,'#3a1a3a','left',null);y+=exr.L.length*(exr.sz+5)+8;
     // あいていれば いまの 問題文も のせる
-    const h=B-8-y,qr=h>=32?qzFitH(Q,'jq',q[0],200,[12,11,10],h-22,3):null;if(qr&&qr.L.length*(qr.sz+3)-3<=h-22){const qh=qr.L.length*(qr.sz+3)+17,qy=B-8-qh;qzRound(18,qy,220,qh,7,'#f6eef6');txt('この問題',26,qy+12,9,'#a080a8','DotGothic16');qzLines(qr,28,qy+13+qr.sz,qr.sz+3,'#7a5a7a','left',null)}}
-  if(t>36){bubble(Q,(Q.surv?Q.life>0:Q.i+1<Q.n)?'〔Zで次の問題｜タップで次の問題〕':'〔Zで結果へ｜タップで結果へ〕',1,-6);if(repOn())repBtn(RPT,Q.list[Q.i],hovOn(0,RPT))}
+    const h=B-8-y,qr=h>=32?qzFitH(Q,'jq',q[0],W-36,[12,11,10],h-22,3):null;if(qr&&qr.L.length*(qr.sz+3)-3<=h-22){const qh=qr.L.length*(qr.sz+3)+17,qy=B-8-qh;qzRound(18,qy,W-16,qh,7,'#f6eef6');txt('この問題',26,qy+12,9,'#a080a8','DotGothic16');qzLines(qr,28,qy+13+qr.sz,qr.sz+3,'#7a5a7a','left',null)}}
+  if(t>36){bubble(Q,(Q.surv?Q.life>0:Q.i+1<Q.n)?'〔Zで¦次の問題｜タップで¦次の問題〕':'〔Zで¦結果へ｜タップで¦結果へ〕',1,-6,RPT.y+RPT.h+4);if(repOn())repBtn(RPT,Q.list[Q.i],hovOn(0,RPT))}
   ctx.globalAlpha=1}
 function judgePanel(Q,pl,t){if(TALL)return judgePanelT(Q,t);const q=qzQ(Q),k=qzK(Q),M=Q.mode,op=1-pl,me=PCOL[pl],ok=Q.okNow[pl],mine=Q.pick[pl];
   const a=Math.min(1,(t-24)/12);ctx.globalAlpha=a;qzRound(10,45,172,198,9,'rgba(255,255,255,.97)');
@@ -1163,7 +1179,7 @@ function judgePanel(Q,pl,t){if(TALL)return judgePanelT(Q,t);const q=qzQ(Q),k=qzK
   let ex='';
   if(k==='ord'||k==='mat'){txt(k==='ord'?'答え（上から順に）':'答え',96,y+2,10,'#e8407a','Mochiy Pop One','center');y+=8;
     for(let i=0;i<4;i++){const s=k==='ord'?(i+1)+'. '+q.items[q.ans[i]]+'（'+q.notes[q.ans[i]]+'）':q.L[i]+' ─ '+q.R[q.ans[i]];
-      const r=qzFit(Q,'j'+i,s,156,[10,9,8,7],1);y+=r.sz+5;qzLines(r,18,y,r.sz+3,'#3a1a3a','left',null)}
+      let r=qzFit(Q,'j'+i,s,156,[10,9,8],1);if(r.L.length>1)r=qzFit(Q,'j2'+i,s,156,[9,8],2);y+=r.sz+5;qzLines(r,18,y,r.sz+2,'#3a1a3a','left',null);y+=(r.L.length-1)*(r.sz+2)}
     y+=6;R(20,y-4,152,1,'#f0c0d8')}
   else{let as;
     if(k==='num'){as='答え：'+q[2]+fmtN(q[1])+q[3];ex=q[4]}
@@ -1225,7 +1241,8 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
       if(Q.shareMsg&&frame-Q.shareMsg[1]<180){const y=TALL?RBTN[2].y-34:160;qzRound(40,y,176,22,8,'rgba(30,10,40,.85)');txt(Q.shareMsg[0],128,y+15,9,'#ffffff','DotGothic16','center')}}
     ctx.textAlign='left';ctx.restore();return}
   const k=qzK(Q),ph=Q.ph,mine=Q.pick[pl],locked=ph==='ask'&&mine>=0&&k!=='hy',H=Q.hy;
-  if(TALL||!(k==='ord'||k==='mat')||(ph==='judge'&&t>=24))qzYuna(Q,pl,ph,t);
+  const noCh=k==='mat'?!TALL||PAD:k==='ord'&&!TALL; // キャラの 場所が ない 種類（正方形の 並べかえ・線つなぎ、iPadの 線つなぎ）
+  if(!noCh||(ph==='judge'&&t>=24))qzYuna(Q,pl,ph,t);
   // ヘッダー
   const hyT=k==='hy'&&ph==='ask'?(H.ph==='choose'?H.ct:Q.time):Q.time,tmax=k==='hy'&&ph==='ask'&&H.ph==='choose'?HY_CHOOSE:qzTmax(Q);
   const sec=Math.ceil(Math.max(0,hyT)/60),low=ph==='ask'&&hyT<=300&&!(k==='hy'&&H.ph==='read'&&H.rev<[...qzQ(Q)[0]].length);
@@ -1255,7 +1272,7 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
     else if(k==='ord')drawOrd(Q,pl,ph,t,locked);
     else if(k==='mat')drawMat(Q,pl,ph,t,locked);
     else{qBoxText(Q,qzQ(Q)[0]);drawChoices(Q,pl,ph,t,locked,false)}
-    if(TALL){if(ph==='ask')bubble(Q,k==='num'?'〔数字キーで入力・Enterで決定｜数字を押してOK〕':k==='ord'?'〔Xで1つ戻す｜間違えたら もう一度タップで外せるよ〕':k==='mat'?'〔Xでやり直し｜つないだ所をタップすると外せるよ〕':qzOX(Q)?'〔←→で選んで Zで決定｜○か×をタップ〕':'〔↑↓で選んで Zで決定｜答えをタップ〕',0)}
+    if(TALL){if(ph==='ask'&&!noCh)bubble(Q,k==='num'?'〔数字キーで入力・¦Enterで決定｜数字を¦押してOK〕':k==='ord'?'〔Xで¦1つ戻す｜間違えたら ¦もう一度¦タップで¦外せるよ〕':k==='mat'?'〔Xで¦やり直し｜つないだ所を¦タップすると¦外せるよ〕':qzOX(Q)?'〔←→で選んで ¦Zで決定｜○か×を¦タップ〕':'〔↑↓で選んで ¦Zで決定｜答えを¦タップ〕',0,0,k==='ord'?TL.top+TL.th+5:TL.a)}
     else if(ph==='ask'&&k!=='mat'){let s;
       if(locked)s='答えた！ 相手を待ってね…';
       else if(k==='hy')s=H.ph==='read'?(H.tried[pl]?'間違えたので相手の番':'〔わかったら Zで押す！｜わかったらすぐタップ！〕'):H.buzz===pl?'〔↑↓で選んで Zで決定｜答えをタップ〕':'';
@@ -1267,7 +1284,7 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
     if(locked&&(k==='ord'||k==='mat')){qzRound(60,150,136,30,8,'rgba(42,8,40,.85)');txt('答えた！ 待ってね…',128,169,11,'#ffcf3a','Mochiy Pop One','center')}}
   if(ph==='judge'){const ok=Q.okNow[pl];
     if(t>=24)judgePanel(Q,pl,t);
-    if(t<40){const s=Math.min(1,t/8)*(TALL?1.35:1),a=t<28?1:Math.max(0,1-(t-28)/12);ctx.save();ctx.globalAlpha=a;ctx.translate(TALL?128:96,TALL?(TL.top+TL.bot)/2:150);ctx.scale(s,s);
+    if(t<40){const s=Math.min(1,t/8)*(PAD?1.15:TALL?1.35:1),a=t<28?1:Math.max(0,1-(t-28)/12);ctx.save();ctx.globalAlpha=a;ctx.translate(TALL?10+TL.pw/2:96,TALL?(TL.top+TL.bot)/2:150);ctx.scale(s,s);
       if(ok){ctx.strokeStyle=C.ink;ctx.lineWidth=16;ctx.beginPath();ctx.arc(0,0,48,0,7);ctx.stroke();ctx.strokeStyle='#ff3a6a';ctx.lineWidth=11;ctx.beginPath();ctx.arc(0,0,48,0,7);ctx.stroke()}
       else{ctx.lineCap='round';for(const[w,c]of[[16,C.ink],[11,'#3a6aff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(-40,-40);ctx.lineTo(40,40);ctx.moveTo(40,-40);ctx.lineTo(-40,40);ctx.stroke()}}
       ctx.restore()}}
@@ -1276,14 +1293,14 @@ function qzDraw(Q,pl){const PS='Press Start 2P',t=Q.t,M=Q.mode,op=1-pl,me=PCOL[p
 // まんなか ぞろえの 1行：幅 w に 入るまで 文字を 小さく する
 function fitTxt(s,y,w,size,col){for(;;size-=0.5){ctx.font=`${size}px "DotGothic16"`;if(size<=6||ctx.measureText(s).width<=w)break}txt(s,128,y,size,col,'DotGothic16','center')}
 /* スタートの まえ（縦長・ひとり用） */
-function introT(Q,tx,best){const f=TL.big?1:0,py=f?62:52,ph=VH-py-(f?56:44),u=clamp((VH-340)/130,0,1),fs=11+Math.round(u*3),PS='Press Start 2P';
+function introT(Q,tx,best){const f=TL.big?1:0,lo=clamp((340-VH)/50,0,1)*6,py=f?62:52-lo,ph=VH-py-(f?56:44-lo),u=clamp((VH-340)/130,0,1),fs=11+Math.round(u*3),PS='Press Start 2P';
   outlineText('QIZ48',f?42:36,f?22:18,'#ffcf3a',C.ink,PS);
   qzRound(12,py,232,ph,12,'rgba(255,255,255,.95)');qzRound(12,py,232,30,12,'#ff5a8a');R(12,py+16,232,14,'#ff5a8a');hgTxt(Q.surv?'サバイバルに挑戦':'ひとりで挑戦',128,py+21,16,'#ffffff','Mochiy Pop One');
   const L=tx.slice(0,Q.surv?3:4).map(a=>[a[0],a[1],fs+(a[0].length>17?-1:1)]);if(Q.surv)L.push(['ポーズはできないよ','#e8407a',fs],['アプリを切り替えても時間は進むよ','#e8407a',fs-1],['休むときは 答えの画面で','#8a5a8a',fs-1]);L.push(['〔矢印で選んで Zで決定｜答えをタップして答える〕','#8a5a8a',fs-1]);
   const foot=Q.surv?62+u*10:34,y0=py+30,y1=py+ph-foot,st=Math.min(33,(y1-y0-6)/L.length),y=(y0+y1)/2-st*(L.length-1)/2;
   L.forEach(([s,c,z],i)=>txt(s,128,y+i*st+z*0.36,z,c,'DotGothic16','center'));
   if(Q.surv){fitTxt(topText(),y1+10+u*3,218,10,'#e8a010');txt(best,128,y1+24+u*7,10,'#c07aa0',PS,'center');drawSticks(Q,113,y1+34+u*9)}else txt(best,128,py+ph-14,11,'#c07aa0',PS,'center');
-  if(Q.t>30)blink(VH-(f?24:18),'〔Zでスタート｜タップでスタート〕',15)}
+  if(Q.t>30)blink(VH-(f?24:PAD?15:18),'〔Zでスタート｜タップでスタート〕',15)}
 /* けっか（縦長・ひとり用）。pop=1つずつ ドンと 出す */
 const survMsg=sc=>sc>=30?'伝説のファン！':sc>=20?'すごい！ ファンのかがみ！':sc>=10?'なかなかの物知り！':sc>=5?'もう少し！':'次はがんばろう！';
 const normMsg=r=>r>=1?'パーフェクト！':r>=0.8?'すごい！ ファンのかがみ！':r>=0.7?'なかなかの物知り！':r>=0.4?'もう少し！':'次はがんばろう！';
@@ -1312,7 +1329,7 @@ function drawPause(Q,pl,quit){const y=PBTN[0].y;R(0,0,256,VH,'rgba(42,8,18,.55)'
 /* ---------- タイトル ---------- */
 let state='title',G=null,tSel=0,sSel=0,sMode=1,tT=0;
 const TBTN=[{},{},{}];
-lay(()=>setR(TBTN,[0,1,2].map(i=>TALL?[22,TL.t0+i*(TL.th1+TL.tg),212,TL.th1]:[22,122+i*32,150,26])));
+lay(()=>setR(TBTN,[0,1,2].map(i=>TALL?[PAD?18:22,TL.t0+i*(TL.th1+TL.tg),PAD?158:212,TL.th1]:[22,122+i*32,150,26])));
 function drawTitle(){const PS='Press Start 2P',T1=TALL;qzBG(frame);
   const b=Math.sin(frame*0.06)*2,lk=T1?clamp((TL.t0-14)/104,1,1.32):1,ly=T1?Math.round(TL.t0*0.5+2):58;
   ctx.save();ctx.translate(128,ly+b);ctx.scale(lk,lk);
@@ -1321,7 +1338,7 @@ function drawTitle(){const PS='Press Start 2P',T1=TALL;qzBG(frame);
   ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(-92,-27,184,2);ctx.restore();
   outlineText('AKB48 クイズ',ly+Math.round(30*lk),T1?Math.round(13*lk):13,'#ffffff','#ff5a8a','Mochiy Pop One');
   ['ひとりで遊ぶ','サバイバル','ふたりで対戦'].forEach((s,i)=>{const on=tSel===i||(hover&&inRect(hover,TBTN[i]));const B=TBTN[i];arBtn(B.x,B.y,B.w,B.h,s,on,T1?Math.round(TL.th1*0.4):12)});
-  if(T1){txt('ふたりで：1台を向かい合って遊ぶよ',128,TBTN[2].y+TBTN[2].h+14,10,'#c8a8e0','DotGothic16','center');bubble(null,'〔↑↓で選んで Zで決定｜タップで選んでね〕',0)}
+  if(T1){txt('ふたりで：1台を向かい合って遊ぶよ',TBTN[2].x+TBTN[2].w/2,TBTN[2].y+TBTN[2].h+(PAD?13:14),PAD?9:10,'#c8a8e0','DotGothic16','center');bubble(null,'〔↑↓で選んで ¦Zで決定｜タップで¦選んでね〕',0,0,ly+Math.round(30*lk)+8)}
   else{txt('〔↑↓で選んで Zで決定｜タップで選んでね〕',97,226,9,'#e0c8f0','DotGothic16','center');
   txt('ふたりで：1台を向かい合って遊ぶよ',97,240,8,'#c8a8e0','DotGothic16','center')}
   // ゆな
@@ -1476,8 +1493,8 @@ function shopUpdate(){if(shopWait>0){if(--shopWait===0)startQuiz(1);return}
 /* ---------- せってい ---------- */
 const SROW_Y=[64,92,120],SBTN=[{},{}],SET={h:22};
 lay(()=>{if(!TALL){SROW_Y.splice(0,3,64,92,120);SET.h=22;setR(SBTN,[[44,186,168,24],[44,216,168,20]]);return}
-  const y0=44+27+12,yb=VH-12,h1=Math.round(clamp(VH*0.092,32,46)),h2=Math.round(h1*0.78),st=clamp((yb-12-h2-10-h1-44-y0)/3,34,58);SET.h=Math.round(Math.min(st-9,38));SROW_Y.splice(0,3,...[0,1,2].map(i=>Math.round(y0+i*st)));
-  SET.i=Math.round((SROW_Y[2]+SET.h+yb-12-h2-10-h1)/2);setR(SBTN,[[26,yb-12-h2-10-h1,204,h1],[26,yb-12-h2,204,h2]])});
+  const lo=clamp((340-VH)/50,0,1),y0=83-lo*3,yb=VH-12,mb=12-lo*4,gp=10-lo*3,h1=Math.round(clamp(VH*0.092,32,46)),h2=Math.round(h1*0.78),st=clamp((yb-mb-h2-gp-h1-44-y0)/3,34-lo*3,58);SET.h=Math.round(Math.min(st-9+lo,38));SROW_Y.splice(0,3,...[0,1,2].map(i=>Math.round(y0+i*st)));
+  const b1=Math.round(yb-mb-h2-gp-h1);SET.i=Math.round((SROW_Y[2]+SET.h+b1)/2);setR(SBTN,[[26,b1,204,h1],[26,Math.round(yb-mb-h2),204,h2]])});
 const optOf=r=>r===0?['lv',LV_NAME]:r===1?['n',N_OPT.map(n=>n+'問')]:['ty',TY_NAME];
 function setVal(r,d){const[k,arr]=optOf(r);CFG[k]=(CFG[k]+d+arr.length)%arr.length;if(k==='ty'&&sMode===1&&CFG.ty===3)CFG.ty=(CFG.ty+d+arr.length)%arr.length; // 早押しは 二人用だけ
 LS.set('qiz48-cfg',CFG);sfx.sel()}
@@ -1549,7 +1566,7 @@ function loop(ts){requestAnimationFrame(loop);awayTime();watchSize(ts);if(!last)
   let n=0;while(acc>=STEP&&n<8){update();acc-=STEP;n++}if(n){draw();drawTapDbg();qzSndSync()}musicTick()}
 window.__qiz={get state(){return state},get G(){return G},CFG,start:m=>startQuiz(m),shots:()=>[shotResult(G)].concat(shotQuiz(G))};
 /* Webフォントの 文字が あとから とどいたら、測りなおす */
-try{document.fonts.addEventListener('loadingdone',()=>{if(G)G.cache={}})}catch(e){}
+try{document.fonts.addEventListener('loadingdone',()=>{if(G)G.cache={};for(const k in BUBC)delete BUBC[k]})}catch(e){}
 resize();requestAnimationFrame(loop);
 })();
 
