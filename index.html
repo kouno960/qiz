@@ -151,9 +151,9 @@ const duoOn=()=>(state==='quiz'&&G&&G.mode===2)||(state==='chara'&&sMode===2);
 /* タップ / クリック: さかさまの キャンバスは 座標も さかさまに */
 // iPhoneは タップ位置を 画面の上がわへ すこし ずらして 読みとる（下から 見る前提）。さかさまの 2P では それが 手前がわの ずれになるので、もどす。iPhoneで 測った 値なので iPhoneだけに つかう
 const P2_FIX=/iPhone|iPod/.test(navigator.userAgent)?10:0; // CSSピクセル
-function cPos(e,c){const r=c.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*256,y=(e.clientY-r.top)/r.height*(c===cv?VH:256);if(c===cv2){x=256-x;y=256-y-(e.pointerType==='mouse'?0:P2_FIX*256/r.height)}return{x,y}}
+function cPos(e,c){const r=c.getBoundingClientRect(),o=slid();let x=(e.clientX-o.x-r.left)/r.width*256,y=(e.clientY-o.y-r.top)/r.height*(c===cv?VH:256);if(c===cv2){x=256-x;y=256-y-(e.pointerType==='mouse'?0:P2_FIX*256/r.height)}return{x,y}}
 for(const[c,pl]of[[cv,0],[cv2,1]]){
-  c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(TAPDBG){const r=c.getBoundingClientRect(),vv=window.visualViewport,cs=getComputedStyle(document.body);lastTap[pl]={x:q.x,y:q.y,f:frame,t:'cY '+Math.round(e.clientY)+' top '+Math.round(r.top)+' h '+Math.round(r.height)+' vvTop '+(vv?Math.round(vv.offsetTop):'-')+' vvH '+(vv?Math.round(vv.height):'-')+' inH '+innerHeight+' pad '+cs.paddingTop+' sa '+(navigator.standalone?1:0)}}if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
+  c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(TAPDBG){const r=c.getBoundingClientRect(),vv=window.visualViewport,cs=getComputedStyle(document.body);lastTap[pl]={x:q.x,y:q.y,f:frame,t:'cY '+Math.round(e.clientY)+' top '+Math.round(r.top)+' h '+Math.round(r.height)+'|vvTop '+(vv?Math.round(vv.offsetTop):'-')+' vvH '+(vv?Math.round(vv.height):'-')+' inH '+innerHeight+' pad '+cs.paddingTop+' sa '+(navigator.standalone?1:0)+' sY '+Math.round(scrollY)+' bT '+Math.round(document.body.getBoundingClientRect().top)}}if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const q=cPos(e,c);hover={pl,x:q.x,y:q.y,mv:1}});
   c.addEventListener('pointerleave',()=>{hover=null});
   // Xにシェア：スマホの 共有は タップを はなした ときに よぶ ひつようが ある
@@ -340,8 +340,35 @@ function resize(){if(SHB&&document.activeElement&&document.activeElement.tagName
   else{const aw=W-16,ah=H-bh-24;s=Math.min(aw,ah);if(aw>=120&&ah/aw*256>=VH_MIN){s=aw;v=Math.min(VH_MAX,Math.floor(ah/aw*256))}}
   s=Math.max(120,Math.floor(s));if(v!==VH){cv.height=v*SS;setVH(v);if(G)G.cache={}}
   for(const c of[cv,cv2])c.style.width=s+'px';cv.style.height=Math.round(s*VH/256)+'px';cv2.style.height=s+'px'}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
-try{window.visualViewport&&visualViewport.addEventListener('resize',resize)}catch(e){}
+/* iPhoneの ホーム画面アプリの ずれなおし：
+   横向きから 縦向きに もどしたとき（や キーボードを とじたとき）、iOSが ステータスバーの 高さぶん（約60px）の 見えない スクロールを のこすことがある。
+   画面は position:fixed なので 絵は その場に 見えるのに、タップだけが その分 下に ずれる。
+   1) スクロールを 0 に もどす（回転の アニメ中は iOSが 聞いてくれないので 何回か くりかえす）  2) もどるまでの あいだは cPos で さしひく
+   画面の 大きさも 向きを かえた あと 少しずつ きまるので、いっしょに 測りなおす。ブラウザでは おきないので 1) 2) は ホーム画面アプリだけ */
+const APP=navigator.standalone===true,typing=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)},
+  zoomed=()=>{const v=window.visualViewport;return!!v&&Math.abs(v.scale-1)>0.02};
+// いま ずれている 量（CSSピクセル）。向きを かえた あとは body が 左上 (0,0) に 見えているので、位置が 0 で なければ その分が ずれ。キーボードの ときは 絵も いっしょに 動くかも しれないので さしひかない
+let wide=innerWidth>innerHeight,turned=false;
+function slid(){if(!APP||!turned||typing()||zoomed())return{x:0,y:0};const b=document.body.getBoundingClientRect(),v=window.visualViewport,f=(p,o,sc)=>Math.abs(p)>0.5?-p:Math.abs(sc)>0.5?o||0:0;
+  return{x:f(b.left,v&&v.offsetLeft,scrollX),y:f(b.top,v&&v.offsetTop,scrollY)}}
+let slideN=0;
+// force：ページから ずれが 見えなくても もどす（scrollTop=0 は 位置が 0 の ままでも iOSに とどく。scrollTo(0,0) は 0 の ときは なにも しない）
+function unslide(force){if(!APP||typing()||zoomed())return;const h=document.documentElement,v=window.visualViewport,b=document.body.getBoundingClientRect();
+  const off=[scrollX,scrollY,b.left,b.top,v?v.offsetLeft:0,v?v.offsetTop:0].some(n=>Math.abs(n)>0.5);
+  if(!off){slideN=0;if(force)h.scrollTop=0;return}
+  if(++slideN>14&&slideN%6)return; // なかなか なおらないときは 3秒に 1回だけ（その あいだも さしひきは つづく）
+  if(slideN>7&&slideN%2===0){h.style.height='calc(100% + 2px)';scrollTo(0,1);setTimeout(()=>{scrollTo(0,0);h.scrollTop=0;h.style.height=''},60);return} // なんども のこるときは 1px 動かしてから もどす
+  scrollTo(0,0);h.scrollTop=0}
+let setTm=[];
+function settle(){for(const t of setTm)clearTimeout(t);slideN=0;const f=()=>{if(innerWidth>innerHeight!==wide){wide=!wide;turned=true}unslide(true);resize()};f();setTm=[60,150,300,450,600,800,1100,1600,2500].map(ms=>setTimeout(f,ms))}
+const turn=()=>{turned=true;settle()};addEventListener('orientationchange',turn);try{screen.orientation.addEventListener('change',turn)}catch(e){}
+addEventListener('resize',()=>APP?settle():resize());
+try{const v=window.visualViewport;if(v){v.addEventListener('resize',()=>APP?settle():resize());if(APP)v.addEventListener('scroll',()=>setTimeout(unslide,30))}}catch(e){}
+if(APP){document.addEventListener('focusin',()=>{if(typing())turned=false});document.addEventListener('focusout',()=>setTimeout(settle,300)); // キーボードが とじた
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)settle()})} // ほかの アプリから もどってきた
+// イベントが 来ないまま 大きさや 位置が かわることも あるので、0.5秒ごとに たしかめる
+let sizeKey='',sizeT=0;
+function watchSize(ts){if(ts-sizeT<500)return;sizeT=ts;const v=window.visualViewport,c=getComputedStyle(document.body),k=[innerWidth,innerHeight,v?Math.round(v.width):0,v?Math.round(v.height):0,c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft,bar.offsetHeight].join();if(k!==sizeKey){sizeKey=k;resize()}unslide()}
 setTimeout(resize,300);addEventListener('pageshow',()=>setTimeout(resize,100));
 try{document.fonts&&document.fonts.ready.then(resize)}catch(e){}
 function setDuo(on){document.body.classList.toggle('duo',on);resize()}
@@ -1508,7 +1535,7 @@ function drawTapDbg(){if(!TAPDBG)return;const duo=document.body.classList.contai
   for(let p=0;p<(duo?2:1);p++){const T=lastTap[p];ctx=p?ctx2:ctx1;ctx.setTransform(SS,0,0,SS,0,0);
     const TH=p?256:VH;for(let x=0;x<=256;x+=32){ctx.fillStyle='rgba(0,255,255,.25)';ctx.fillRect(x,0,0.5,TH)}for(let y=0;y<=TH;y+=32)ctx.fillRect(0,y,256,0.5);
     if(T){ctx.fillStyle='#ff0040';ctx.fillRect(T.x-8,T.y-0.5,16,1);ctx.fillRect(T.x-0.5,T.y-8,1,16);ctx.strokeStyle='#ff0040';ctx.lineWidth=0.8;ctx.beginPath();ctx.arc(T.x,T.y,4,0,7);ctx.stroke();
-      ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,256,18);ctx.font='6px sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffff80';ctx.fillText('x '+T.x.toFixed(1)+' y '+T.y.toFixed(1),2,7);ctx.fillText(T.t,2,15)}}
+      const L=T.t.split('|');ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,256,18);ctx.font='6px sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffff80';ctx.fillText('x '+T.x.toFixed(1)+' y '+T.y.toFixed(1)+' '+L[0],2,7);ctx.fillText(L[1],2,15)}}
   ctx=ctx1}
 function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
   if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='rank')drawRank();else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
@@ -1518,7 +1545,7 @@ function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabl
 let lastD=0;
 function awayTime(){const d=Date.now(),gap=d-lastD;lastD=d;if(gap>1000&&gap<1e10&&state==='quiz'&&G&&G.surv&&G.ph==='ask')G.time-=Math.round(gap*0.06)}
 let last=0,acc=0;const STEP=1000/60;
-function loop(ts){requestAnimationFrame(loop);awayTime();if(!last)last=ts;acc+=Math.min(250,ts-last);last=ts;
+function loop(ts){requestAnimationFrame(loop);awayTime();watchSize(ts);if(!last)last=ts;acc+=Math.min(250,ts-last);last=ts;
   let n=0;while(acc>=STEP&&n<8){update();acc-=STEP;n++}if(n){draw();drawTapDbg();qzSndSync()}musicTick()}
 window.__qiz={get state(){return state},get G(){return G},CFG,start:m=>startQuiz(m),shots:()=>[shotResult(G)].concat(shotQuiz(G))};
 /* Webフォントの 文字が あとから とどいたら、測りなおす */
