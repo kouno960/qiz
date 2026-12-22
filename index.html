@@ -401,9 +401,53 @@ const AZU={},AZU_A={ax:43.29,ay:182.65},CHI={};
 for(const k in AZU_SRC){const im=new Image();im.src=AZU_SRC[k];AZU[k]=im}
 const CH2={};for(const c in CH2_SRC){CH2[c]={};for(const k in CH2_SRC[c]){const im=new Image();im.src=CH2_SRC[c][k];CH2[c][k]=im}}
 for(const c in CH_SRC){CHI[c]={};for(const k in CH_SRC[c]){const im=new Image();im.src=CH_SRC[c][k];CHI[c][k]=im}}
+/* ---------- エディットキャラ：写真や 画像から 作る（3人まで） ----------
+   CHARAS の うしろ（4番〜）に ならぶ。画像は この端末の 中（LS の qiz48-edit）だけに 入れて、どこにも 送らない。
+     k：'c'=そのまま（背景を 消した 画像なら 席に 立って 見える。まわりに 白い フチ）、'r'=丸い枠
+     c：台の 色（BOOTH_COL の 4〜6）、img：枠に 合わせて 切りぬいた 画像
+   枠の 位置は 正方形の ときの 座標（解答席は 上が 175）。枠の 下の ほうは 席に かくれる。画像は 1ドットを ED_S ばいで もつ */
+const ED_MAX=3,ED_S=4,ED_X=183,ED_Y=115,ED_W=72,ED_H=81,ED_CX=219,ED_CY=150,ED_D=50,ED_P=3,ED_HIDE='エディットキャラ';
+const isEd=ci=>!!CHARAS[ci]&&CHARAS[ci].id==='edit',colOf=ci=>isEd(ci)?CHARAS[ci].c:ci;
+const edCv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+// 絵が ある ところ（透明で ない ところ）の 四角と、透明な ところが あるか
+function edScan(cv){const w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1,cl=0,n=0;
+  for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const a=d[(y*w+x)*4+3];n++;if(a<200)cl++;if(a>50){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  return x1<0?{x:0,y:0,w,h,tr:true,none:true}:{x:x0,y:y0,w:Math.min(w,x1+2)-x0,h:Math.min(h,y1+2)-y0,tr:cl/n>0.02}}
+// 切りぬいた 画像 → 画面に かく 絵（フチつき）。bb=絵の ある ところ
+function edMake(k,c,im,quick){const S=ED_S;
+  if(k==='r'){const R=ED_D/2+ED_P,cv=edCv(R*2*S,R*2*S),g=cv.getContext('2d'),disc=(q,f)=>{g.fillStyle=f;g.beginPath();g.arc(0,0,q,0,7);g.fill()};g.scale(S,S);g.translate(R,R);g.imageSmoothingQuality='high';
+    disc(R-0.2,C.ink);disc(R-1.2,'#ffffff');g.beginPath();g.arc(0,0,ED_D/2,0,7);g.clip();disc(R,CH_BG[c]);g.drawImage(im,-ED_D/2,-ED_D/2,ED_D,ED_D);return{cv,bb:{x:0,y:0,w:R*2,h:R*2}}}
+  const w=ED_W*S,h=ED_H*S,cv=edCv(w+ED_P*2*S,h+ED_P*2*S),g=cv.getContext('2d'),m=edCv(w,h),q=m.getContext('2d'),e=1.7;
+  q.drawImage(im,0,0,w,h);q.globalCompositeOperation='source-in';q.fillStyle='#ffffff';q.fillRect(0,0,w,h);
+  for(let i=0;i<20;i++)g.drawImage(m,(ED_P+Math.cos(i*Math.PI/10)*e)*S,(ED_P+Math.sin(i*Math.PI/10)*e)*S);g.imageSmoothingQuality='high';g.drawImage(im,ED_P*S,ED_P*S,w,h);
+  if(quick)return{cv};const b=edScan(m);return{cv,bb:{x:b.x/S+ED_P-e,y:b.y/S+ED_P-e,w:b.w/S+e*2,h:b.h/S+e*2}}}
+function edBuild(E){const im=new Image();im.onload=()=>{if(E.img!==im.src&&E.img!==im.getAttribute('src'))return;E.im=im;Object.assign(E,edMake(E.k,E.c,im))};im.src=E.img}
+const edList=()=>CHARAS.slice(4).map(E=>({n:E.name,k:E.k,c:E.c,img:E.img}));
+// 保存して、ほんとうに 入ったか 読みなおして たしかめる
+function edStore(){const L=edList();LS.set('qiz48-edit',L);const q=LS.get('qiz48-edit',null);return Array.isArray(q)&&q.length===L.length&&q.every((e,i)=>e&&e.img===L[i].img&&e.n===L[i].n)}
+{const L=LS.get('qiz48-edit',[]);for(const e of Array.isArray(L)?L:[]){if(CHARAS.length>=4+ED_MAX||!e||typeof e.img!=='string'||!/^data:image\//.test(e.img))continue;
+  const used=v=>CHARAS.some(q=>q.c===v);CHARAS.push({id:'edit',name:String(e.n||'エディット').slice(0,10),k:e.k==='r'?'r':'c',c:[4,5,6].includes(e.c)&&!used(e.c)?e.c:[4,5,6].find(v=>!used(v)),img:e.img})}
+  CHARAS.slice(4).forEach(edBuild)}
+const edRot=(mood,t)=>mood==='ok'?Math.sin(t*0.32)*0.07*Math.max(0,1-t/60):mood==='ng'?0.09*Math.min(1,t/6)*(t<50?1:Math.max(0,1-(t-50)/10)):mood==='think'?Math.sin(frame*0.05)*0.03:0;
+const edPole=(y,h,w=7)=>{R(-w/2-1,y,w+2,h,C.ink);R(-w/2,y,w,h,'#ffffff')}; // 丸い枠の 持ち手
+// 解答席の うしろに 立つ。dy=上下の 動き
+function edSeat(E,mood,t,dy){if(!E.cv)return;const Y=182;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.translate(ED_CX+(mood==='ng'?Math.sin(t*0.7)*2*Math.max(0,1-t/30):0),Y+dy);ctx.rotate(edRot(mood,t));
+  if(E.k==='r'){const q=ED_D/2+ED_P;edPole(ED_CY-Y,70);ctx.drawImage(E.cv,-q,ED_CY-Y-q,q*2,q*2)}else ctx.drawImage(E.cv,ED_X-ED_P-ED_CX,ED_Y-ED_P-Y,ED_W+ED_P*2,ED_H+ED_P*2);ctx.restore();
+  if(mood==='think'){const x=ED_CX+28,y=ED_Y+17+Math.sin(frame*0.12)*2;ctx.save();ctx.font='20px "Mochiy Pop One"';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.strokeText('？',x,y);ctx.fillStyle='#ff5a8a';ctx.fillText('？',x,y);ctx.restore()}}
+// けっかの 画面：アクリルスタンドの ように 台に 立てる。足もとが (0,0)
+function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,up=E.k==='r'?12:0,q=Math.min((64-up)/b.h,48/b.w),w=b.w*q,h=b.h*q;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.rotate(edRot(mood,t));
+  if(up)edPole(-up-8,up+6,5);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,-h-3-up,w,h);qzRound(-20,-4.5,40,6.5,3,C.ink);qzRound(-19,-3.5,38,4.5,2,'#ffffff');ctx.restore()}
+// かお（四角い タイル）：丸い枠は 写真ごと、そのままは 頭の ほうを 大きく
+function edFace(E,B){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){ctx.drawImage(E.im,B.x,B.y,B.w,B.h);return}
+  const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+m,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
+  ctx.drawImage(E.cv,(b.x+(b.w-d)/2)*S,b.y*S,d*S,d*S,B.x+m,B.y+m,B.w-m*2,B.h-m)}
+// 写真の かわりの 絵（シェア画像に 写真を 入れない とき）
+function edNoFace(ci,B){const P=BOOTH_COL[colOf(ci)],x=B.x+B.w/2,u=B.w/40;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[colOf(ci)]);
+  circ(x,B.y+16*u,9.5*u,P[1]);ctx.fillStyle=P[1];ctx.beginPath();ctx.ellipse(x,B.y+42*u,16*u,14*u,0,0,7);ctx.fill();txt('？',x,B.y+21*u,13*u,'#ffffff','Mochiy Pop One','center');ctx.restore()}
 let CHARA=LS.get('qiz48-chara',[0,0]);if(!Array.isArray(CHARA)||CHARA.length<2)CHARA=[0,0];CHARA=CHARA.map(v=>v>=0&&v<CHARAS.length?v:0);
 // 足もとを (0,0) にして かく。mood: idle / ok / ng、t: その表情に なってからの フレーム
-function drawChara(ci,mood,t,blink,lift=0,sc=1){const id=(CHARAS[ci]||CHARAS[0]).id;
+function drawChara(ci,mood,t,blink,lift=0,sc=1){if(isEd(ci))return edStand(CHARAS[ci],mood,t);const id=(CHARAS[ci]||CHARAS[0]).id;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   if(id==='yuna'||id==='azu'){const M=CH2_M[id],S=CH2[id];
     // ゆな：ふつう/まばたき/考え中/せいかい、あづ：ふつう/まばたき/せいかい（考え中は ふつう＋？）
@@ -701,6 +745,8 @@ function reviewStep(Q,p,I){const R2=Q.rv[p],n=Q.log.length,fix=()=>{if(R2.sel<R2
   if(I.ok||I.del||I.back){R2.det=false;fix();sfx.back();return}
   if(go&&R2.sel+go>=0&&R2.sel+go<n){R2.sel+=go;fix();sfx.sel()}}
 // ---- シェア用の 画像 ----
+// エディットキャラを 使っていたら、写真と 名前を シェアに 入れるか 毎回 きく（はじめは 入れない）
+const edIn=Q=>isEd(CHARA[0])||(Q.mode===2&&isEd(CHARA[1])),shName=(Q,p)=>isEd(CHARA[p])&&!Q.photo?ED_HIDE:CHARAS[CHARA[p]].name,shFace=(Q,p,B)=>isEd(CHARA[p])&&!Q.photo?edNoFace(CHARA[p],B):drawFace(CHARA[p],B);
 function dataURLtoFile(u,name){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new File([a],name,{type:'image/png'})}
 const shotResult=Q=>inSquare(()=>shotResult1(Q)); // シェア画像は いつも 正方形
 function shotResult1(Q){const S=4,c=document.createElement('canvas');c.width=256*S;c.height=256*S;const g=c.getContext('2d'),old=ctx,ot=Q.t,orv=Q.rv;
@@ -710,8 +756,8 @@ function shotResult1(Q){const S=4,c=document.createElement('canvas');c.width=256
     if(Q.mode===1){const rk=Q.surv&&Q.topRank,fy=rk?194:186;
       if(rk===1){qzRound(36,177,184,16,6,'#ffcf3a');qzRound(37,178,182,14,5,'#fff0a0');ctx.save();ctx.translate(58,186);ctx.scale(0.7,0.7);drawCrown(0,0);ctx.restore();txt('世界一位のヲタク！',134,189,10,'#b01858','Mochiy Pop One','center')}
       else if(rk){qzRound(36,177,184,16,6,'#ff9cc8');txt('みんなのTOP5で '+rk+'位！',128,189,10,'#ffffff','Mochiy Pop One','center')}
-      drawFace(CHARA[0],{x:44,y:fy,w:40,h:40});R(44,fy,40,1,'#e0c8d8');txt('キャラ：'+CHARAS[CHARA[0]].name,94,fy+17,10,'#3a1a3a','Mochiy Pop One');txt(cf,94,fy+33,9,'#8a5a8a')}
-    else{drawFace(CHARA[0],{x:28,y:194,w:36,h:36});drawFace(CHARA[1],{x:192,y:194,w:36,h:36});txt('1P '+CHARAS[CHARA[0]].name,70,212,8,PCOL[0],'Mochiy Pop One');txt(CHARAS[CHARA[1]].name+' 2P',186,226,8,PCOL[1],'Mochiy Pop One','right');txt(cf,128,240,8,'#8a5a8a','DotGothic16','center')}
+      shFace(Q,0,{x:44,y:fy,w:40,h:40});R(44,fy,40,1,'#e0c8d8');txt('キャラ：'+shName(Q,0),94,fy+17,10,'#3a1a3a','Mochiy Pop One');txt(cf,94,fy+33,9,'#8a5a8a')}
+    else{shFace(Q,0,{x:28,y:194,w:36,h:36});shFace(Q,1,{x:192,y:194,w:36,h:36});txt('1P '+shName(Q,0),70,212,8,PCOL[0],'Mochiy Pop One');txt(shName(Q,1)+' 2P',186,226,8,PCOL[1],'Mochiy Pop One','right');txt(cf,128,240,8,'#8a5a8a','DotGothic16','center')}
 txt('#QIZ48  kouno960.github.io/qiz',128,252,7,'#ffffff','DotGothic16','center');ctx.restore()}finally{ctx=old;Q.shot=false;Q.t=ot;Q.rv=orv}
   return c.toDataURL('image/png')}
 // ふり返りの 画像。長いときは 3枚まで に わける。サバイバルは 間違えた問題と 最後の5問だけ
@@ -752,10 +798,17 @@ function shotQuiz(Q){const W=1080,P=48,M=Q.mode,old=ctx,LAST=5,MAXP=3,GAP=24;
     out.push(c.toDataURL('image/png'))});
   return out}
 function shareText(Q){const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'');
-  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！${Q.topRank===1?' 世界一位のヲタクになった！👑':Q.topRank?' みんなのTOP5で'+Q.topRank+'位！':''} 最大${Q.maxC[0]}Combo（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${CHARAS[CHARA[0]].name}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
+  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！${Q.topRank===1?' 世界一位のヲタクになった！👑':Q.topRank?' みんなのTOP5で'+Q.topRank+'位！':''} 最大${Q.maxC[0]}Combo（${cf}／キャラ：${shName(Q,0)}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${shName(Q,0)}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
 function prepShare(Q){if(Q.shareFiles)return Q.shareFiles;try{{const qs=shotQuiz(Q);Q.shareFiles=[dataURLtoFile(shotResult(Q),'qiz48_result.png')].concat(qs.map((u,i)=>dataURLtoFile(u,qs.length>1?'qiz48_quiz'+(i+1)+'.png':'qiz48_quiz.png')))}}catch(e){Q.shareFiles=null}return Q.shareFiles}
 const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-function doShare(Q){const files=prepShare(Q),text=shareText(Q);
+function doShare(Q){if(SHB)return;if(edIn(Q))openPhotoAsk(Q);else share1(Q)}
+function openPhotoAsk(Q){shbCSS();sfx.item();const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb';el.appendChild(bx);
+  const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
+  bx.appendChild(mk('h2','','エディットキャラの写真も入れる？'));bx.appendChild(mk('div','st','シェアする画像に 写真と名前を入れると、投稿を見た人みんなに見えるよ。友達や他の人の写真は 入れないでね'));
+  const ft=mk('div','ft'),no=mk('button','','入れない'),yes=mk('button','sub','入れる'),cl=mk('button','sub','やめる');ft.append(no,yes,cl);bx.appendChild(ft);
+  const go=v=>{if(!SHB||SHB.el!==el)return;SHB.onClose=()=>{};closeShareBox();if(!!Q.photo!==v){Q.photo=v;Q.shareFiles=null}share1(Q)};
+  no.onclick=()=>go(false);yes.onclick=()=>go(true);cl.onclick=closeShareBox;document.body.appendChild(el);SHB={el,urls:[]}}
+function share1(Q){const files=prepShare(Q),text=shareText(Q);
   if(!IS_MOBILE){openShareBox(Q,files,text);return}
   try{if(files&&navigator.canShare&&navigator.canShare({files})){navigator.share({files,text}).catch(()=>{});Q.shareMsg=['シェア画面を開いたよ',frame];return}}catch(e){}
   openShareBox(Q,files,text)}
@@ -798,8 +851,77 @@ function shbCSS(){if(document.getElementById('shbcss'))return;const st=document.
 #shb .rr{padding:8px 6px;border-bottom:1px solid #f3c2d6;font:13px 'DotGothic16',sans-serif;line-height:1.6;text-align:left;-webkit-user-select:text;user-select:text}
 #shb .rr b{color:#e0508a}#shb .rr button{float:right;margin-left:6px}
 #shb button:disabled{opacity:.45}
+#shb .ec{display:block;margin:6px auto;border-radius:12px;border:2px solid #ff7eb0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#shb .kd{display:flex;gap:6px;justify-content:center;align-items:center;margin:6px 0;font:13px 'DotGothic16',sans-serif}
+#shb .kd button{background:#fff;color:#e0508a;border:2px solid #ff7eb0;padding:5px 12px;white-space:nowrap}#shb .kd button.on{background:#ff7eb0;color:#fff}
+#shb .kd input[type=range]{flex:1;width:auto;margin:0;padding:0;border:0;height:28px;background:none;accent-color:#ff7eb0}
+#shb input[type=file]{display:none}
+@media(max-width:350px){#shb .kd button{font-size:12px;padding:5px 8px}}
+#shb .ed .nt{margin:2px 0 6px;line-height:1.6;color:#8a5a8a}#shb .ed .lb{font:13px 'DotGothic16',sans-serif;text-align:left;margin-top:4px}
 #shb .ms{min-height:20px;text-align:center;font:14px 'DotGothic16',sans-serif;color:#e0508a;margin-top:8px}`;document.head.appendChild(st)}
 function closeShareBox(){if(!SHB)return;const oc=SHB.onClose;SHB.urls.forEach(u=>URL.revokeObjectURL(u));SHB.el.remove();SHB=null;setTimeout(resize,60);if(oc)oc();else sfx.back()}
+/* ----- エディットキャラを 作る・直す（キャラえらびの いちばん下） ----- */
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function openEdit(ci){if(SHB)return;shbCSS();sfx.item();const cur=isEd(ci)?CHARAS[ci]:null,c=cur?cur.c:[4,5,6].find(v=>!CHARAS.some(q=>q.c===v)),touch=MOB();
+  const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb ed';el.appendChild(bx);
+  const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
+  bx.appendChild(mk('h2','',cur?'エディットキャラを直す':'エディットキャラを作る'));
+  // 見本：解答席の まわり（X0,Y0 から VW×VT）を そのまま 見せる
+  const X0=170,Y0=104,VW=98,VT=108,U=innerHeight<660?2.1:2.6,pv=edCv(VW*U*2,VT*U*2);pv.className='ec';pv.style.width=VW*U+'px';pv.style.height=VT*U+'px';bx.appendChild(pv);
+  const hint=mk('div','nt','');bx.appendChild(hint);
+  const fi=mk('input');fi.type='file';fi.accept='image/*';const r1=mk('div','kd'),pb=mk('button','',''),kr=mk('button','','丸い枠'),kc=mk('button','','そのまま');r1.append(pb,kr,kc,fi);bx.appendChild(r1);
+  const r2=mk('div','kd'),zm=mk('input');zm.type='range';zm.min=0;zm.max=100;zm.setAttribute('aria-label','大きさ');r2.append(mk('span','','大きさ'),zm);bx.appendChild(r2);
+  bx.appendChild(mk('div','lb','名前（10文字まで）'));const inp=mk('input');inp.type='text';inp.maxLength=10;inp.placeholder='エディット';inp.autocomplete='off';inp.value=cur?cur.name:'';bx.appendChild(inp);
+  bx.appendChild(mk('div','nt','※写真は この端末の中だけ。どこにも送らないよ'));
+  const ft=mk('div','ft'),ok=mk('button','','保存'),no=mk('button','sub','やめる'),msg=mk('div','ms','');ft.append(ok,no);let del=null;if(cur){del=mk('button','sub','消す');ft.append(del)}bx.append(ft,msg);const say=t=>{msg.textContent=t};
+  // src=元の 絵、b=絵の ある ところ、k=形、v=置きかた（x,y=まんなか、s=1ピクセルの 大きさ）、s0=はじめの 大きさ
+  let src=null,b=null,k=cur?cur.k:'c',v=null,s0=1,dirty=false,busy=false,warn=false;
+  const full=()=>k==='r'&&!b.tr,lim=()=>full()?[ED_D/Math.min(src.width,src.height),s0*8]:[s0*0.4,s0*8];
+  const auto=()=>{const W=src.width,H=src.height;let y;
+    if(full()){s0=ED_D/Math.min(W,H);v={x:ED_CX,y:ED_CY+Math.max(0,H*0.1)*s0*(H>W?1:0),s:s0}}
+    else{if(k==='r'){s0=ED_D*0.96/Math.min(b.w,b.h*1.15);y=ED_CY-ED_D/2+2.5}else{s0=60/b.w;if(b.h*s0<56)s0=Math.min(66/b.w,56/b.h);y=Math.max(124,(b.h*s0<50?177:184)-b.h*s0)}v={x:ED_CX-(b.x+b.w/2-W/2)*s0,y:y+(H/2-b.y)*s0,s:s0}}
+    fit()};
+  const fit=()=>{const W=src.width*v.s/2,H=src.height*v.s/2,d=ED_D/2;if(full()){v.x=clamp(v.x,ED_CX+d-W,ED_CX-d+W);v.y=clamp(v.y,ED_CY+d-H,ED_CY-d+H);return} // 丸い枠に すきまを つくらない
+    const l=(b.x-src.width/2)*v.s,t=(b.y-src.height/2)*v.s;v.x=clamp(v.x,ED_X+14-l-b.w*v.s,ED_X+ED_W-14-l);v.y=clamp(v.y,ED_Y+14-t-b.h*v.s,ED_Y+ED_H-24-t)};
+  const zoom=(x,y,f)=>{const[a,z]=lim(),n=clamp(v.s*f,a,z);v.x=x+(v.x-x)*n/v.s;v.y=y+(v.y-y)*n/v.s;v.s=n;fit();dirty=true;show()};
+  const crop=()=>{const rd=k==='r',w=rd?ED_D:ED_W,h=rd?ED_D:ED_H,o=edCv(w*ED_S,h*ED_S),g=o.getContext('2d');g.imageSmoothingQuality='high';if(rd){g.fillStyle=CH_BG[c];g.fillRect(0,0,o.width,o.height)}
+    g.scale(ED_S,ED_S);g.drawImage(src,v.x-src.width*v.s/2-(rd?ED_CX-ED_D/2:ED_X),v.y-src.height*v.s/2-(rd?ED_CY-ED_D/2:ED_Y),src.width*v.s,src.height*v.s);return o};
+  const paint=()=>{const g=pv.getContext('2d'),old=ctx;ctx=g;try{g.setTransform(U*2,0,0,U*2,-X0*U*2,-Y0*U*2);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const bg=g.createLinearGradient(0,Y0,0,Y0+VT);bg.addColorStop(0,'#1a1040');bg.addColorStop(1,'#6a2a6a');g.fillStyle=bg;g.fillRect(X0,Y0,VW,VT);
+      if(src){g.save();g.globalAlpha=0.2;g.drawImage(src,v.x-src.width*v.s/2,v.y-src.height*v.s/2,src.width*v.s,src.height*v.s);g.restore();edSeat(Object.assign({k},edMake(k,c,crop(),true)),'idle',0,0)}
+      else{g.save();g.globalAlpha=0.5;circ(ED_CX,140,14,'#ffffff');g.fillStyle='#ffffff';g.beginPath();g.ellipse(ED_CX,180,27,22,0,0,7);g.fill();g.restore();txt('？',ED_CX,148,20,'#ff5a8a','Mochiy Pop One','center')}
+      ctx.save();ctx.translate(190,238);ctx.scale(1.77,1.5);const f0=frame;frame=16;qzBooth(0,0,false,c);frame=f0;ctx.restore()}finally{ctx=old}};
+  const show=()=>{const on=!!src;pb.textContent=on?'写真を変える':'写真を選ぶ';pb.classList.toggle('on',!on);kr.style.display=kc.style.display=on?'':'none';kr.classList.toggle('on',k==='r');kc.classList.toggle('on',k==='c');r2.style.display=on?'':'none';ok.disabled=!on;
+    hint.textContent=on?(touch?'指で動かす・2本指で大きさを変える':'ドラッグで動かす・ホイールで大きさを変える'):IS_IOS?'背景を消した画像なら、席に立って見えるよ。「写真」アプリで人を長押し→「共有」→「画像を保存」で作れるよ':'背景が透明な画像（PNG）なら、席に立って見えるよ';
+    if(on){const[a,z]=lim();zm.value=Math.round(100*Math.log(v.s/a)/Math.log(z/a))}paint()};
+  const setK=n=>{if(!src||k===n)return;k=n;auto();dirty=true;sfx.sel();show()};
+  const load=f=>{if(!f)return;busy=true;say('読みこみ中…');const u=URL.createObjectURL(f),im=new Image(),end=m=>{URL.revokeObjectURL(u);busy=false;say(m)};let again=true;
+    im.onload=()=>{if(!SHB||SHB.el!==el)return end('');try{const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)throw 0;const q=Math.min(1,1200/Math.max(w,h)),o=edCv(w*q,h*q),g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,o.width,o.height);const n=edScan(o);if(n.none)throw 0;
+        src=o;b=n;k=n.tr?'c':'r';auto();dirty=true;end('');sfx.item();show()}catch(e){end('この画像は使えなかったよ。別の写真でためしてね')}};
+    const bad=()=>end('この画像は読めなかったよ。別の写真でためしてね');
+    im.onerror=()=>{if(!again)return bad();again=false;const fr=new FileReader();fr.onload=()=>{im.src=fr.result};fr.onerror=bad;fr.readAsDataURL(f)};im.src=u}; // blob: が 使えない ところでは data: で もう一度
+  pb.onclick=()=>fi.click();fi.onchange=()=>{load(fi.files&&fi.files[0]);fi.value=''};kr.onclick=()=>setK('r');kc.onclick=()=>setK('c');
+  zm.oninput=()=>{if(!src)return;const[a,z]=lim();zoom(ED_CX,ED_CY,a*Math.pow(z/a,zm.value/100)/v.s)};
+  // 指・マウスで 動かす、2本指・ホイールで 大きさ
+  const at=e=>{const q=pv.getBoundingClientRect();return[X0+(e.clientX-q.left)/q.width*VW,Y0+(e.clientY-q.top)/q.height*VT]},pts=new Map();
+  pv.addEventListener('pointerdown',e=>{e.preventDefault();if(!src)return;try{pv.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,at(e))});
+  pv.addEventListener('pointermove',e=>{const a=pts.get(e.pointerId);if(!a||!src)return;const n=at(e);
+    if(pts.size===1){v.x+=n[0]-a[0];v.y+=n[1]-a[1];fit();dirty=true;show()}
+    else{const o=[...pts].find(q=>q[0]!==e.pointerId)[1],d0=Math.hypot(a[0]-o[0],a[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);v.x+=(n[0]-a[0])/2;v.y+=(n[1]-a[1])/2;zoom((n[0]+o[0])/2,(n[1]+o[1])/2,d0>4?d1/d0:1)}
+    pts.set(e.pointerId,n)});
+  for(const t of['pointerup','pointercancel','lostpointercapture'])pv.addEventListener(t,e=>pts.delete(e.pointerId));
+  pv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  pv.addEventListener('wheel',e=>{e.preventDefault();if(src){const q=at(e);zoom(q[0],q[1],Math.exp(-e.deltaY*0.0015))}},{passive:false});
+  const close=()=>{if(SHB&&SHB.el===el){SHB.onClose=()=>{};closeShareBox()}};
+  ok.onclick=()=>{if(!src||busy)return;const bak=cur&&{name:cur.name,k:cur.k,img:cur.img},E=cur||{id:'edit',c};let img=cur&&!dirty?cur.img:'';
+    if(!img){const o=crop();if(edScan(o).none){say('枠の中に 何も写っていないよ');return}img=k==='r'||!edScan(o).tr?o.toDataURL('image/jpeg',0.88):o.toDataURL('image/webp',0.92)} // webp に できない ブラウザ（Safari）では PNG に なる
+    Object.assign(E,{name:inp.value.trim().slice(0,10)||'エディット',k,img});if(!cur)CHARAS.push(E);
+    if(!edStore()&&!warn){warn=true;if(cur)Object.assign(cur,bak);else CHARAS.pop();edStore();say('端末に保存できなかったよ（空きが足りないかも）。今だけ使うなら もう一度「保存」を押してね');return}
+    edBuild(E);cSel=CHARAS.indexOf(E);edLayout();close();sfx.item()};
+  no.onclick=()=>closeShareBox();
+  if(del){let arm=false;del.onclick=()=>{if(!arm){arm=true;del.textContent='本当に消す？';return}const i=CHARAS.indexOf(cur),fx=n=>n===i?0:n>i?n-1:n;CHARAS.splice(i,1);for(const a of[CHARA,cSel2])a.forEach((n,q)=>{a[q]=fx(n)});cSel=fx(cSel);LS.set('qiz48-chara',CHARA);edStore();edLayout();close();sfx.back()}}
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();inp.blur()}else if(e.key==='Escape')closeShareBox()});
+  if(cur&&cur.im){const o=edCv(cur.im.naturalWidth,cur.im.naturalHeight);o.getContext('2d').drawImage(cur.im,0,0);src=o;b=edScan(o);auto();s0=1/ED_S;v=k==='r'?{x:ED_CX,y:ED_CY,s:ED_D/o.width}:{x:ED_X+ED_W/2,y:ED_Y+ED_H/2,s:ED_W/o.width}}
+  document.body.appendChild(el);SHB={el,urls:[]};show()}
 /* ---------- みんなのTOP5（サバイバル）：Firebase。GitHub Pages版だけで うごく ---------- */
 const SURV_CFG={lv:4,n:3,ty:7};
 const TOP_ON=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost';
@@ -1002,7 +1124,11 @@ function qzBG(t){const g=ctx.createLinearGradient(0,0,0,VH),LL=VH+44;g.addColorS
 const BOOTH_COL=[['#58d0f8','#1a80c0','rgba(10,60,120,.35)','#9ae8ff','#30a8e8','#a8ecff','#0a2a5a','#b8e8ff'],
   ['#f8d448','#c89a10','rgba(120,80,10,.35)','#fff08a','#e8b820','#fff4a8','#5a400a','#fff0b0'],
   ['#f04848','#b81a1a','rgba(120,10,10,.35)','#ff9090','#e03030','#ffa0a0','#5a0a0a','#ffb8b8'],
-  ['#ff80c0','#d84890','rgba(140,20,80,.35)','#ffb8dc','#f068b0','#ffc8e4','#6a0a3a','#ffd0e8']];
+  ['#ff80c0','#d84890','rgba(140,20,80,.35)','#ffb8dc','#f068b0','#ffc8e4','#6a0a3a','#ffd0e8'],
+  // ここから エディットキャラ：みどり・むらさき・オレンジ
+  ['#58d878','#1a9a48','rgba(10,90,40,.35)','#a8ffc0','#30b860','#b0ffc8','#0a4a22','#c0ffd4'],
+  ['#a878f0','#6a38c0','rgba(60,20,120,.35)','#d0b0ff','#8a58e0','#dcc4ff','#2e1060','#dcc8ff'],
+  ['#ff9a48','#d8601a','rgba(140,60,10,.35)','#ffc890','#f07a28','#ffd4a8','#6a2a0a','#ffd8b8']];
 function qzBooth(x,fy,used,ci=0){const W=34,H=42,P=BOOTH_COL[ci]||BOOTH_COL[0];
   ctx.fillStyle='rgba(40,10,30,.25)';ctx.beginPath();ctx.ellipse(x+W/2,fy,W/2+3,3,0,0,7);ctx.fill();
   const bg=ctx.createLinearGradient(0,fy-H,0,fy);bg.addColorStop(0,P[0]);bg.addColorStop(1,P[1]);
@@ -1044,10 +1170,10 @@ function qzYuna1(Q,pl,ph,t){const jd=ph==='judge',ok=jd&&Q.okNow[pl],k=1.5,bx=19
   else if(jd){nm=t<50?'hurt':'idle';dy=t<50?2:1}
   const mood=nm==='jump'?'ok':nm==='hurt'?'ng':ph==='ask'?'think':'idle',ci=CHARA[Q.mode===2?pl:0];
   ctx.save();ctx.beginPath();ctx.rect(176,96,80,160);ctx.clip();
-  ctx.translate(hx,fy-32+dy+(ci<2?5:0));ctx.scale(1.25,1.25);drawChara(ci,mood,t,(frame%180)<8,20,0.8);ctx.restore();
+  if(isEd(ci))edSeat(CHARAS[ci],mood,t,dy*1.2);else{ctx.translate(hx,fy-32+dy+(ci<2?5:0));ctx.scale(1.25,1.25);drawChara(ci,mood,t,(frame%180)<8,20,0.8)}ctx.restore();
   if(jd&&ok&&t<60){const a=Math.max(0,1-t/60);ctx.save();ctx.globalAlpha=a;for(const[o,d]of[[-14,0],[12,8],[0,16]])heartFill(hx+o,136-t*0.6-d,4,'#ff5a8a');ctx.restore()}
   if(jd&&!ok&&t<70){ctx.save();ctx.globalAlpha=Math.max(0,1-t/70);ctx.fillStyle='#9ad8ff';ctx.beginPath();const sx2=hx+14,sy2=144+t*0.15;ctx.moveTo(sx2,sy2-5);ctx.quadraticCurveTo(sx2+4,sy2+1,sx2,sy2+3);ctx.quadraticCurveTo(sx2-4,sy2+1,sx2,sy2-5);ctx.fill();ctx.restore()}
-  ctx.save();ctx.translate(bx,fy);ctx.scale(k*1.18,k);qzBooth(0,0,false,ci);ctx.restore()}
+  ctx.save();ctx.translate(bx,fy);ctx.scale(k*1.18,k);qzBooth(0,0,false,colOf(ci));ctx.restore()}
 /* サイリウム（サバイバルの のこり）: on=光ってる */
 function drawStick(x,y,on,lost,pin){const fl=lost&&(frame>>2)%2,beat=pin&&(frame%48<6||(frame%48>=18&&frame%48<24));ctx.save();if(lost)ctx.translate(Math.round(Math.sin(frame*1.7)*1.5),0);
   if(on||fl){ctx.globalAlpha=pin?(beat?0.6:0.3):0.28;R(x-3,y-2,11,19,pin?'#ff3a5a':'#ff9cc8');if(beat){ctx.globalAlpha=0.25;R(x-5,y-4,15,23,'#ff3a5a')}ctx.globalAlpha=1}
@@ -1342,8 +1468,8 @@ function drawTitle(){const PS='Press Start 2P',T1=TALL;qzBG(frame);
   else{txt('〔↑↓で選んで Zで決定｜タップで選んでね〕',97,226,9,'#e0c8f0','DotGothic16','center');
   txt('ふたりで：1台を向かい合って遊ぶよ',97,240,8,'#c8a8e0','DotGothic16','center')}
   // ゆな
-  inChar(()=>{const k=1.5,bx=190,fy=238,hx=219;ctx.save();ctx.beginPath();ctx.rect(176,96,80,160);ctx.clip();ctx.translate(hx,fy-32+Math.sin(frame*0.06)*0.8);ctx.scale(1.25,1.25);drawChara(CHARA[0],'idle',0,(frame%180)<8,20,0.8);ctx.restore();
-  ctx.save();ctx.translate(bx,fy);ctx.scale(k*1.18,k);qzBooth(0,0,false,CHARA[0]);ctx.restore()})}
+  inChar(()=>{const k=1.5,bx=190,fy=238,hx=219;ctx.save();ctx.beginPath();ctx.rect(176,96,80,160);ctx.clip();const dy=Math.sin(frame*0.06)*0.8;if(isEd(CHARA[0]))edSeat(CHARAS[CHARA[0]],'idle',0,dy);else{ctx.translate(hx,fy-32+dy);ctx.scale(1.25,1.25);drawChara(CHARA[0],'idle',0,(frame%180)<8,20,0.8)}ctx.restore();
+  ctx.save();ctx.translate(bx,fy);ctx.scale(k*1.18,k);qzBooth(0,0,false,colOf(CHARA[0]));ctx.restore()})}
 const IS_TOUCH=(matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;
 let tConf=0,tConfSel=0;const TCB=[{},{}];lay(()=>{const y=150+Math.round((VH-256)/2);setR(TCB,[[50,y,74,22],[132,y,74,22]])});
 function drawTitleConfirm(){const cy=Math.round((VH-256)/2);ctx.save();ctx.fillStyle='rgba(20,0,30,.65)';ctx.fillRect(0,0,256,VH);ctx.restore();
@@ -1364,17 +1490,22 @@ function survStart(){survSave=Object.assign({},CFG);Object.assign(CFG,SURV_CFG);
 function survEnd(){if(!survRun)return;survRun=false;if(survSave){Object.assign(CFG,survSave);if(CFG.n===3)CFG.n=0}survSave=null}
 /* ---------- キャラ えらび ---------- */
 let cStep=0,cSel=0,cWait=0,cSel2=[0,1],cDone=[false,false]; // ふたりよう：上下で それぞれ えらぶ
-const CCARD=[0,1,2,3].map(i=>({x:97+(i%2)*32,y:172+(i>>1)*32,w:30,h:30})),CBACK={};
+const CCARD=[],CBACK={};
+// 4人なら 2×2。エディットキャラが いれば 4×2（下の 段が エディットキャラ）
+function layCards(){const n=CHARAS.length;CCARD.length=0;for(let i=0;i<n;i++)CCARD.push(n>4?{x:75+(i%4)*27,y:172+(i>>2)*27,w:25,h:25}:{x:97+(i%2)*32,y:172+(i>>1)*32,w:30,h:30})}
+layCards();
 lay(()=>Object.assign(CBACK,TALL?{x:6,y:7,w:54,h:22}:{x:4,y:5,w:40,h:15}));
-const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0'];
+const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0','#c8f4d4','#e0d0ff','#ffdcc0'];
 // かお（タイル用）：足もと位置を 頭の高さから きめる
-function drawFace(ci,B,bg){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[ci]);
+function drawFace(ci,B,bg){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B);ctx.restore();return}
   const cx=B.x+B.w/2;
   if(ci<2){const s=1.15,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0),B.y+(ci?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
   else{ctx.translate(cx,B.y+B.h+(ci===3?-3:1));ctx.scale(0.48,0.48);drawChara(ci,'idle',0,false)}
   ctx.restore()}
 // 大きい たちえ。dir=1 で 右むき、-1 で 左むき
 function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(0,104,90,152);else ctx.rect(166,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
+  if(isEd(ci)){const E=CHARAS[ci];if(E.cv){const S=ED_S,b=E.bb,rd=E.k==='r',q=rd?80/b.w:Math.min(88/b.w,118/b.h),w=b.w*q,h=b.h*q;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.translate(cx,(rd?148:h<80?205-h/2:264-h)+(mood==='ok'?-Math.abs(Math.sin(t*0.2))*7*Math.max(0,1-t/60):top-134));if(rd)edPole(h-8,60,11);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,0,w,h)}ctx.restore();return}
   if(ci<2){const s=2.43,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx,top+(ci?-2:4)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
   else{ctx.translate(cx,234);ctx.scale(-dir*1.28,1.28);drawChara(ci,mood,t)}
   ctx.restore()}
@@ -1431,7 +1562,7 @@ function drawCharaSel(pl=0){if(sMode===1)return drawShopSel();const PS='Press St
     const nm=CHARAS[ci].name,sz=nm.length>6?9:12;ctx.font=sz+'px "Mochiy Pop One"';hgTxt(nm,al==='left'?x+ctx.measureText(nm).width/2:x-ctx.measureText(nm).width/2,131,sz,'#ffffff','Mochiy Pop One');ctx.restore()};
   nameAt(cSel2[pl],8,pl,'left',false);nameAt(cSel2[op],248,op,'right',!you);
   // かおの ならび
-  R(93,168,68,68,'#000030');
+  if(CCARD.length>4)R(71,168,114,60,'#000030');else R(93,168,68,68,'#000030');
   CCARD.forEach((B,i)=>{drawFace(i,B);if(hover&&hover.pl===pl&&inRect(hover,B)){R(B.x,B.y,B.w,1,'#ffffff');R(B.x,B.y+B.h-1,B.w,1,'#ffffff')}});
   const cur=(i,p,on)=>{if(!on)return;const B=CCARD[i],c=PCOL[p];ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(B.x-1,B.y-1,B.w+2,B.h+2);
     R(p?B.x+B.w-13:B.x-1,p?B.y+B.h-8:B.y-1,14,9,c);txt(p?'2P':'1P',p?B.x+B.w-6:B.x+6,p?B.y+B.h:B.y+7,7,'#ffffff',PS,'center')};
@@ -1443,9 +1574,9 @@ function charaUpdate(){if(sMode===1)return shopUpdate();if(cWait>0){if(frame-pla
     if(cDone[p]){if(back){cDone[p]=false;sfx.back()}continue}
     if(back){state='setup';sSel=5;setDuo(false);sfx.back();return}
     const s0=cSel2[p];let c=s0,pick=-1;
-    if(src.left||src.right)c=(c&2)|((c&1)^1);if(src.up||src.down)c=c^2;
-    if(hover&&hover.mv&&hover.pl===p){for(let i=0;i<4;i++)if(inRect(hover,CCARD[i]))c=i;hover.mv=0}
-    if(tp)for(let i=0;i<4;i++)if(inRect(tp,CCARD[i])){if(s0===i)pick=i;else c=i}
+    const N=CCARD.length,W=N>4?4:2;if(src.left||src.right){const a=c-c%W,m=Math.min(W,N-a);c=a+(c-a+(src.right?1:m-1))%m}if(src.up||src.down)c=Math.min((c+W)%(W*2),N-1);
+    if(hover&&hover.mv&&hover.pl===p){for(let i=0;i<N;i++)if(inRect(hover,CCARD[i]))c=i;hover.mv=0}
+    if(tp)for(let i=0;i<N;i++)if(inRect(tp,CCARD[i])){if(s0===i)pick=i;else c=i}
     if(key>=0){if(s0===key)pick=key;else c=key}
     if(src.ok)pick=c;
     cSel2[p]=c;if(c!==s0&&pick<0)sfx.sel();
@@ -1453,8 +1584,12 @@ function charaUpdate(){if(sMode===1)return shopUpdate();if(cWait>0){if(frame-pla
   if(cDone[0]&&cDone[1]){cWait=PLANE_D+akibaFrames()+10;planeF=frame;planeStart();sfxPlane()}}
 /* ---------- ひとりようの キャラえらび（リスト画面） ---------- */
 const SP={pink:'#e67ca5',pale:'#fdeaf2',grey:'#c8c8c8',line:'#dcdcdc',ink:'#2a2a2a'};
-const SROW=[{},{},{},{}],SPILL={x:128,y:5,w:72,h:17},SMENU={x:206,y:0,w:50,h:25},STAB2={x:128,y:26,w:128,h:17},SDROP={x:8,y:48,w:240,h:19};
-lay(()=>{const st=TALL?Math.floor((VH-125)/4):32;setR(SROW,[0,1,2,3].map(i=>[6,124+i*st,244,st-1]))});
+const SROW=Array.from({length:4+ED_MAX},()=>({})),SPILL={x:128,y:5,w:72,h:17},SMENU={x:206,y:0,w:50,h:25},STAB2={x:128,y:26,w:128,h:17},SDROP={x:8,y:48,w:240,h:19};
+// ならび：4人 → エディットキャラ → 「作る」（3人に なるまで）
+const rowN=()=>CHARAS.length+(CHARAS.length<4+ED_MAX?1:0);
+function layRows(){const n=rowN(),st=Math.floor(TALL?(VH-125)/n:131/n);SROW.forEach((B,i)=>Object.assign(B,i<n?{x:6,y:124+i*st,w:244,h:st-1}:{x:0,y:-99,w:0,h:0}))}
+lay(layRows);const edLayout=()=>{layRows();layCards()};
+const edBtn=B=>{const h=Math.min(24,B.h-4);return{x:B.x+B.w-68,y:B.y+(B.h-h)/2,w:46,h}};
 let shopWait=0;
 function rrect(x,y,w,h,r,col,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
   if(col){ctx.fillStyle=col;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
@@ -1476,19 +1611,23 @@ function drawShopSel(){R(0,0,256,VH,'#ffffff');
   R(0,73,256,1,SP.pink);txt('ひとりで遊ぶ',10,88,12,SP.pink,'Mochiy Pop One');txt('QIZ48 スタジオ',10,101,10,SP.pink,'Mochiy Pop One');R(0,106,256,1,SP.pink);
   txt('キャラ',10,119,11,SP.pink,'Mochiy Pop One');for(let x=0;x<256;x+=4)R(x,122,2,1,SP.pink);
   // リスト
-  SROW.forEach((B,i)=>{const on=cSel===i,done=shopWait>0&&on;
-    if(on)R(B.x,B.y,B.w,B.h,done&&(frame>>2)%2?'#ffd6e6':SP.pale);const k=(TALL?Math.min(B.h-10,66):26)/26,nx=B.x+18+26*k,cy=B.y+B.h/2,nm=CHARAS[i].name,ns=TALL?(nm.length>6?(k>1.9?14:12):k>1.9?20:17):nm.length>6?11:13;
-    ctx.save();ctx.translate(B.x+6,TALL?cy-13*k:B.y+3);ctx.scale(k,k);drawFace(i,{x:0,y:0,w:26,h:26},'#f2f2f2');txt('©QIZ48',25,25,4,'#ffffff','DotGothic16','right');ctx.restore();
-    txt(nm,nx,TALL?cy+ns*0.36:B.y+20,ns,SP.ink,'DotGothic16');
-    if(done){ctx.font='300 '+(TALL?15:12)+'px "Helvetica Neue",Helvetica,Arial,"Hiragino Sans","Noto Sans JP",sans-serif';ctx.textAlign='center';ctx.fillStyle='#d9434e';ctx.fillText('SOLD OUT',B.x+B.w-(TALL?46:40),B.y+B.h/2+4.5);ctx.textAlign='left'}
-    else chevron(B.x+B.w-12,B.y+B.h/2,on,on?SP.pink:'#555555');
-    R(B.x,B.y+B.h,B.w,1,SP.line)})}
+  for(let i=0;i<rowN();i++){const B=SROW[i],on=cSel===i,done=shopWait>0&&on,add=i>=CHARAS.length,ed=isEd(i),cy=B.y+B.h/2;
+    if(on)R(B.x,B.y,B.w,B.h,done&&(frame>>2)%2?'#ffd6e6':SP.pale);const k=(TALL?Math.min(B.h-10,66):Math.min(B.h-5,26))/26,nx=B.x+18+26*k;
+    ctx.save();ctx.translate(B.x+6,cy-13*k);ctx.scale(k,k);
+    if(add){ctx.strokeStyle=SP.pink;ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.strokeRect(1,1,24,24);ctx.setLineDash([]);R(12,6,2,14,SP.pink);R(6,12,14,2,SP.pink)}
+    else{drawFace(i,{x:0,y:0,w:26,h:26},'#f2f2f2');if(!ed)txt('©QIZ48',25,25,4,'#ffffff','DotGothic16','right')}ctx.restore();
+    if(add){const sub=B.h>=44,z=clamp(B.h*0.45,9,14);txt('エディットキャラを作る',nx,cy+z*0.36-(sub?7:0),z,SP.pink,'DotGothic16');if(sub)txt('写真から作れるよ（あと'+(4+ED_MAX-CHARAS.length)+'人）',nx,cy+15,10,'#8a8a8a','DotGothic16')}
+    else{const nm=CHARAS[i].name,mw=B.x+B.w-(ed?74:24)-nx;let ns=Math.min(TALL?(nm.length>6?(k>1.9?14:12):k>1.9?20:17):nm.length>6?11:13,Math.max(9,B.h*0.62));for(;;ns-=0.5){ctx.font=ns+'px "DotGothic16"';if(ns<=7||ctx.measureText(nm).width<=mw)break}txt(nm,nx,cy+ns*0.36,ns,SP.ink,'DotGothic16')}
+    if(done){ctx.font='300 '+(TALL?15:12)+'px "Helvetica Neue",Helvetica,Arial,"Hiragino Sans","Noto Sans JP",sans-serif';ctx.textAlign='center';ctx.fillStyle='#d9434e';ctx.fillText('SOLD OUT',B.x+B.w-(TALL?46:40),cy+4.5);ctx.textAlign='left'}
+    else if(!add){if(ed){const b=edBtn(B),hv=hover&&inRect(hover,b);rrect(b.x,b.y,b.w,b.h,b.h/2,hv?SP.pink:'#ffffff',SP.pink);txt('〔→ 直す｜直す〕',b.x+b.w/2,b.y+b.h/2+3.6,Math.min(10,b.h*0.62),hv?'#ffffff':SP.pink,'DotGothic16','center')}chevron(B.x+B.w-12,cy,on,on?SP.pink:'#555555')}
+    R(B.x,B.y+B.h,B.w,1,SP.line)}}
 function shopUpdate(){if(shopWait>0){if(--shopWait===0)startQuiz(1);return}
-  const s0=cSel;if(P.up)cSel=(cSel+3)%4;if(P.down)cSel=(cSel+1)%4;
-  if(hover&&hover.mv){for(let i=0;i<4;i++)if(inRect(hover,SROW[i]))cSel=i;hover.mv=0}if(cSel!==s0)sfx.sel();
+  const n=rowN(),s0=cSel;if(P.up)cSel=(cSel+n-1)%n;if(P.down)cSel=(cSel+1)%n;if(P.right&&isEd(cSel)){openEdit(cSel);return}
+  if(hover&&hover.mv){for(let i=0;i<n;i++)if(inRect(hover,SROW[i]))cSel=i;hover.mv=0}if(cSel!==s0)sfx.sel();
   let pick=P.ok?cSel:-1,back=!!P.back;const tp=anyTap();
-  if(tp){for(let i=0;i<4;i++)if(inRect(tp,SROW[i])){if(cSel===i)pick=i;else{cSel=i;sfx.sel()}}if(inRect(tp,SPILL)||inRect(tp,STAB2)||inRect(tp,SDROP)||inRect(tp,SMENU))back=true}
+  if(tp){for(let i=0;i<n;i++)if(inRect(tp,SROW[i])){if(i>=CHARAS.length||(isEd(i)&&tp.x>=edBtn(SROW[i]).x-4)){cSel=i;openEdit(i);return}if(cSel===i)pick=i;else{cSel=i;sfx.sel()}}if(inRect(tp,SPILL)||inRect(tp,STAB2)||inRect(tp,SDROP)||inRect(tp,SMENU))back=true}
   if(back){if(survRun){survEnd();state='title'}else{state='setup';sSel=5}sfx.back();return}
+  if(pick>=CHARAS.length){openEdit(pick);return}
   if(pick>=0){cSel=pick;CHARA[0]=pick;LS.set('qiz48-chara',CHARA);sfx.item();shopWait=50}}
 /* ---------- せってい ---------- */
 const SROW_Y=[64,92,120],SBTN=[{},{}],SET={h:22};
