@@ -135,7 +135,9 @@ function pollPad(){let pads;try{pads=navigator.getGamepads?navigator.getGamepads
   for(let pi=list.length;pi<2;pi++)GP[pi]={}}
 const duoOn=()=>(state==='quiz'&&G&&G.mode===2)||(state==='chara'&&sMode===2);
 /* タップ / クリック: さかさまの キャンバスは 座標も さかさまに */
-function cPos(e,c){const r=c.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*256,y=(e.clientY-r.top)/r.height*256;if(c===cv2){x=256-x;y=256-y}return{x,y}}
+// iPhoneは タップ位置を 画面の上がわへ すこし ずらして 読みとる（下から 見る前提）。さかさまの 2P では それが 手前がわの ずれになるので、もどす
+const P2_FIX=10; // CSSピクセル
+function cPos(e,c){const r=c.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*256,y=(e.clientY-r.top)/r.height*256;if(c===cv2){x=256-x;y=256-y-(e.pointerType==='mouse'?0:P2_FIX*256/r.height)}return{x,y}}
 for(const[c,pl]of[[cv,0],[cv2,1]]){
   c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(TAPDBG){const r=c.getBoundingClientRect(),vv=window.visualViewport,cs=getComputedStyle(document.body);lastTap[pl]={x:q.x,y:q.y,f:frame,t:'cY '+Math.round(e.clientY)+' top '+Math.round(r.top)+' h '+Math.round(r.height)+' vvTop '+(vv?Math.round(vv.offsetTop):'-')+' vvH '+(vv?Math.round(vv.height):'-')+' inH '+innerHeight+' pad '+cs.paddingTop+' sa '+(navigator.standalone?1:0)}}if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const q=cPos(e,c);hover={pl,x:q.x,y:q.y,mv:1}});
