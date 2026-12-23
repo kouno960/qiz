@@ -451,9 +451,8 @@ function edSeat(E,mood,t,dy){if(!E.cv)return;const Y=182;ctx.save();ctx.beginPat
 function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,up=E.k==='r'?12:0,q=Math.min((64-up)/b.h,48/b.w),w=b.w*q,h=b.h*q;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.rotate(edRot(mood,t));
   if(up)edPole(-up-8,up+6,5);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,-h-3-up,w,h);qzRound(-20,-4.5,40,6.5,3,C.ink);qzRound(-19,-3.5,38,4.5,2,'#ffffff');ctx.restore()}
 // かお（四角い タイル）：丸い枠は 写真ごと、そのままは 頭の ほうを 大きく
-function edFace(E,B,K=1){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){const w=B.w*K,h=B.h*K;ctx.drawImage(E.im,B.x+(B.w-w)/2,B.y+(B.h-h)/2,w,h);return}
-  const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w*K;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+(B.w-b.w*q)/2,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
-  if(K<1){const q=(B.w-m*2)/d*K,w=b.w*q,h=b.h*q;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+(B.w-w)/2,Math.max(B.y+m,B.y+B.h-h),w,h);return} // 小さくした ときは 体も 見える。足りない ときは 枠の 下に つける
+function edFace(E,B){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){ctx.drawImage(E.im,B.x,B.y,B.w,B.h);return}
+  const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+m,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
   ctx.drawImage(E.cv,(b.x+(b.w-d)/2)*S,b.y*S,d*S,d*S,B.x+m,B.y+m,B.w-m*2,B.h-m)}
 // 写真の かわりの 絵（シェア画像に 写真を 入れない とき）
 function edNoFace(ci,B){const P=BOOTH_COL[colOf(ci)],x=B.x+B.w/2,u=B.w/40;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[colOf(ci)]);
@@ -1511,9 +1510,9 @@ function layCards(){const n=CHARAS.length;CCARD.length=0;for(let i=0;i<n;i++)CCA
 layCards();
 lay(()=>Object.assign(CBACK,TALL?{x:6,y:7,w:54,h:22}:{x:4,y:5,w:40,h:15}));
 const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0','#c8f4d4','#e0d0ff','#ffdcc0'];
-const SEL_K=0.7; // キャラ選択の 四角い 枠の 中の キャラの 大きさ（まえの 70%）。二人用の 左右の 立ち絵は 元の 大きさ
+const SEL_K=0.7; // キャラ選択の 四角い 枠の 中の キャラの 大きさ（まえの 70%）。エディットキャラと、二人用の 左右の 立ち絵は 元の 大きさ
 // かお（タイル用）：足もと位置を 頭の高さから きめる。K=キャラの 大きさ（シェア画像は 1）
-function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B,K);ctx.restore();return}
+function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B);ctx.restore();return}
   const cx=B.x+B.w/2;
   if(ci<2){const s=1.15*K,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0)*K,B.y+(ci&&K===1?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
   else{const s=0.48*K;ctx.translate(cx,K===1?B.y+B.h+(ci===3?-3:1):B.y+B.h/2+((ci===3?58:62)/2-3)*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)} // 小さくした ときは 枠の まんなか
