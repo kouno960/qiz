@@ -1521,7 +1521,7 @@ function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B
 function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(0,104,90,152);else ctx.rect(166,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
   if(isEd(ci)){const E=CHARAS[ci];if(E.cv){const S=ED_S,b=E.bb,rd=E.k==='r',q=rd?80/b.w:Math.min(88/b.w,118/b.h),w=b.w*q,h=b.h*q;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
       ctx.translate(cx,(rd?148:h<80?205-h/2:264-h)+(mood==='ok'?-Math.abs(Math.sin(t*0.2))*7*Math.max(0,1-t/60):top-134));if(rd)edPole(h-8,60,11);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,0,w,h)}ctx.restore();return}
-  if(ci<2){const s=2.43,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx,top+(ci?10:16)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
+  if(ci<2){const s=2.43,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx-dir*8,top+(ci?10:16)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
   else{ctx.translate(cx,234);ctx.scale(-dir*1.28,1.28);drawChara(ci,mood,t)}
   ctx.restore()}
 // とうきょうの ドット絵ちず（1マス=2px）。land:1
