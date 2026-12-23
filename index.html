@@ -451,8 +451,9 @@ function edSeat(E,mood,t,dy){if(!E.cv)return;const Y=182;ctx.save();ctx.beginPat
 function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,up=E.k==='r'?12:0,q=Math.min((64-up)/b.h,48/b.w),w=b.w*q,h=b.h*q;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.rotate(edRot(mood,t));
   if(up)edPole(-up-8,up+6,5);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,-h-3-up,w,h);qzRound(-20,-4.5,40,6.5,3,C.ink);qzRound(-19,-3.5,38,4.5,2,'#ffffff');ctx.restore()}
 // かお（四角い タイル）：丸い枠は 写真ごと、そのままは 頭の ほうを 大きく
-function edFace(E,B){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){ctx.drawImage(E.im,B.x,B.y,B.w,B.h);return}
-  const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+m,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
+function edFace(E,B,K=1){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){const w=B.w*K,h=B.h*K;ctx.drawImage(E.im,B.x+(B.w-w)/2,B.y+(B.h-h)/2,w,h);return}
+  const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w*K;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+(B.w-b.w*q)/2,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
+  if(K<1){const q=(B.w-m*2)/d*K,w=b.w*q,h=b.h*q;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+(B.w-w)/2,Math.max(B.y+m,B.y+B.h-h),w,h);return} // 小さくした ときは 体も 見える。足りない ときは 枠の 下に つける
   ctx.drawImage(E.cv,(b.x+(b.w-d)/2)*S,b.y*S,d*S,d*S,B.x+m,B.y+m,B.w-m*2,B.h-m)}
 // 写真の かわりの 絵（シェア画像に 写真を 入れない とき）
 function edNoFace(ci,B){const P=BOOTH_COL[colOf(ci)],x=B.x+B.w/2,u=B.w/40;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[colOf(ci)]);
@@ -1510,18 +1511,19 @@ function layCards(){const n=CHARAS.length;CCARD.length=0;for(let i=0;i<n;i++)CCA
 layCards();
 lay(()=>Object.assign(CBACK,TALL?{x:6,y:7,w:54,h:22}:{x:4,y:5,w:40,h:15}));
 const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0','#c8f4d4','#e0d0ff','#ffdcc0'];
-// かお（タイル用）：足もと位置を 頭の高さから きめる
-function drawFace(ci,B,bg){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B);ctx.restore();return}
+const SEL_K=0.7; // キャラ選択の キャラの 大きさ（まえの 70%）。枠と タップする ところは そのまま
+// かお（タイル用）：足もと位置を 頭の高さから きめる。K=キャラの 大きさ（シェア画像は 1）
+function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B,K);ctx.restore();return}
   const cx=B.x+B.w/2;
-  if(ci<2){const s=1.15,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0),B.y+(ci?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
-  else{ctx.translate(cx,B.y+B.h+(ci===3?-3:1));ctx.scale(0.48,0.48);drawChara(ci,'idle',0,false)}
+  if(ci<2){const s=1.15*K,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0)*K,B.y+(ci&&K===1?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
+  else{const s=0.48*K;ctx.translate(cx,K===1?B.y+B.h+(ci===3?-3:1):B.y+B.h/2+((ci===3?58:62)/2-3)*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)} // 小さくした ときは 枠の まんなか
   ctx.restore()}
 // 大きい たちえ。dir=1 で 右むき、-1 で 左むき
 function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(0,104,90,152);else ctx.rect(166,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
-  if(isEd(ci)){const E=CHARAS[ci];if(E.cv){const S=ED_S,b=E.bb,rd=E.k==='r',q=rd?80/b.w:Math.min(88/b.w,118/b.h),w=b.w*q,h=b.h*q;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-      ctx.translate(cx,(rd?148:h<80?205-h/2:264-h)+(mood==='ok'?-Math.abs(Math.sin(t*0.2))*7*Math.max(0,1-t/60):top-134));if(rd)edPole(h-8,60,11);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,0,w,h)}ctx.restore();return}
-  if(ci<2){const s=2.43,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx,top+(ci?-2:4)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
-  else{ctx.translate(cx,234);ctx.scale(-dir*1.28,1.28);drawChara(ci,mood,t)}
+  if(isEd(ci)){const E=CHARAS[ci];if(E.cv){const S=ED_S,b=E.bb,rd=E.k==='r',q=(rd?80/b.w:Math.min(88/b.w,118/b.h))*SEL_K,w=b.w*q,h=b.h*q;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.translate(cx,(rd?188-h/2:h<80*SEL_K?205-h/2:264-h)+(mood==='ok'?-Math.abs(Math.sin(t*0.2))*7*Math.max(0,1-t/60):top-134));if(rd)edPole(h-8,70,8);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,0,w,h)}ctx.restore();return}
+  if(ci<2){const s=2.43*SEL_K,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx,top+(ci?-2:4)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
+  else{const s=1.28*SEL_K;ctx.translate(cx,234);ctx.scale(-dir*s,s);drawChara(ci,mood,t)}
   ctx.restore()}
 // とうきょうの ドット絵ちず（1マス=2px）。land:1
 const TK_ROWS='0000001000000000000000000000000000000000000000000000000000000000000000000000000000|0001111111100000000000000000000000000000000000000000000000000000000000000000000000|0001111111111000000000000000000000000000000000000000000000000000000000000000000000|0011111111111110000000000000000000000000000000000000000000000000000000000000000000|0111111111111111110000000000000000000000000000000000000000000000000000000000000000|0111111111111111111100000000000000000000000000000000000000000000000000000000000000|0111111111111111111111111111100000000000000000000000000000000000000000000000000000|1111111111111111111111111111110000000000000000000000000000000000000000000000000000|0111111111111111111111111111111000000000000000000000000000000000000000000000000000|0011111111111111111111111111111100000000000111100000000000111000011111110000000000|0011111111111111111111111111111110000000111111110000100111111111111111111101000000|0001111111111111111111111111111111000011111111110111111111111111111111111111000000|0001111111111111111111111111111111111111111111111111111111111111111111111111100000|0000111111111111111111111111111111111111111111111111111111111111111111111111000000|0000111111111111111111111111111111111111111111111111111111111111111111111111100000|0000011111111111111111111111111111111111111111111111111111111111111111111111100000|0000001111111111111111111111111111111111111111111111111111111111111111111111100000|0000001111111111111111111111111111111111111111111111111111111111111111111111110000|0000001111111111111111111111111111111111111111111111111111111111111111111111111000|0000000111111111111111111111111111111111111111111111111111111111111111111111111000|0000000111111111111111111111111111111111111111111111111111111111111111111111111000|0000000011111111111111111111111111111111111111111111111111111111111111111111111100|0000000011111111111111111111111111111111111111111111111111111111111111111111111100|0000000000111111111111111111111111111111111111111111111111111111111111111111111110|0000000000000000001111111111111111111111111111111111111111111111111111111111111110|0000000000000000000111111111111111111111111111111111111111111111111111111111111110|0000000000000000000011111111111111111111111111111111111111111111111111111111111110|0000000000000000000000111111111111111111111111100011111111111111111111111111110000|0000000000000000000000011111111111111111111111000000111111111111111111110000000000|0000000000000000000000000000000111111111111111000000111111111111111111000000000000|0000000000000000000000000000000000111111111111100000011111111111110000000000000000|0000000000000000000000000000000000001111111111100000001111111111111000000000000000|0000000000000000000000000000000000000011111111100000000111111111111000000000000000|0000000000000000000000000000000000000001111111000000000000111111111000000000000000|0000000000000000000000000000000000000000011111100000000000011111110000000000000000|0000000000000000000000000000000000000000000111000000000000000011110000000000000000|0000000000000000000000000000000000000000000000000000000000000000000000000000000000'.split('|'),TK_W=TK_ROWS[0].length,TK_H=TK_ROWS.length;
@@ -1569,15 +1571,16 @@ function drawCharaSel(pl=0){if(sMode===1)return drawShopSel();const PS='Press St
   const me=cDone[pl],you=cDone[op];
   txt(me?(you?'準備 OK！':'相手を待ってね…'):'キャラを選んでね',128,162,8,me?'#ffcf3a':'#ffffff','DotGothic16','center');
   // たちえ：じぶんは 左、あいては 右（えらびちゅうは うすく）
-  drawPortrait(cSel2[pl],44,1,frame-cOK[pl]<40?'ok':'idle',frame-cOK[pl]);
-  ctx.save();if(!you)ctx.globalAlpha=0.35;drawPortrait(cSel2[op],212,-1,frame-cOK[op]<40?'ok':'idle',frame-cOK[op]);ctx.restore();
+  const px=CCARD.length>4?37:44; // 顔が 4×2の ときは、枠に かくれないように 外がわへ
+  drawPortrait(cSel2[pl],px,1,frame-cOK[pl]<40?'ok':'idle',frame-cOK[pl]);
+  ctx.save();if(!you)ctx.globalAlpha=0.35;drawPortrait(cSel2[op],256-px,-1,frame-cOK[op]<40?'ok':'idle',frame-cOK[op]);ctx.restore();
   // なまえ
   const nameAt=(ci,x,p,al,dim)=>{ctx.save();if(dim)ctx.globalAlpha=0.5;txt(p?'2P':'1P',x,116,14,'#000030',PS,al);txt(p?'2P':'1P',x-1,115,14,PCOL[p],PS,al);
     const nm=CHARAS[ci].name,sz=nm.length>6?9:12;ctx.font=sz+'px "Mochiy Pop One"';hgTxt(nm,al==='left'?x+ctx.measureText(nm).width/2:x-ctx.measureText(nm).width/2,131,sz,'#ffffff','Mochiy Pop One');ctx.restore()};
   nameAt(cSel2[pl],8,pl,'left',false);nameAt(cSel2[op],248,op,'right',!you);
   // かおの ならび
   if(CCARD.length>4)R(71,168,114,60,'#000030');else R(93,168,68,68,'#000030');
-  CCARD.forEach((B,i)=>{drawFace(i,B);if(hover&&hover.pl===pl&&inRect(hover,B)){R(B.x,B.y,B.w,1,'#ffffff');R(B.x,B.y+B.h-1,B.w,1,'#ffffff')}});
+  CCARD.forEach((B,i)=>{drawFace(i,B,undefined,SEL_K);if(hover&&hover.pl===pl&&inRect(hover,B)){R(B.x,B.y,B.w,1,'#ffffff');R(B.x,B.y+B.h-1,B.w,1,'#ffffff')}});
   const cur=(i,p,on)=>{if(!on)return;const B=CCARD[i],c=PCOL[p];ctx.strokeStyle=c;ctx.lineWidth=2;ctx.strokeRect(B.x-1,B.y-1,B.w+2,B.h+2);
     R(p?B.x+B.w-13:B.x-1,p?B.y+B.h-8:B.y-1,14,9,c);txt(p?'2P':'1P',p?B.x+B.w-6:B.x+6,p?B.y+B.h:B.y+7,7,'#ffffff',PS,'center')};
   if(you)cur(cSel2[op],op,true);cur(cSel2[pl],pl,me||(frame>>3)%4!==0);
@@ -1629,7 +1632,7 @@ function drawShopSel(){R(0,0,256,VH,'#ffffff');
     if(on)R(B.x,B.y,B.w,B.h,done&&(frame>>2)%2?'#ffd6e6':SP.pale);const k=(TALL?Math.min(B.h-10,66):Math.min(B.h-5,26))/26,nx=B.x+18+26*k;
     ctx.save();ctx.translate(B.x+6,cy-13*k);ctx.scale(k,k);
     if(add){ctx.strokeStyle=SP.pink;ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.strokeRect(1,1,24,24);ctx.setLineDash([]);R(12,6,2,14,SP.pink);R(6,12,14,2,SP.pink)}
-    else{drawFace(i,{x:0,y:0,w:26,h:26},'#f2f2f2');if(!ed)txt('©QIZ48',25,25,4,'#ffffff','DotGothic16','right')}ctx.restore();
+    else{drawFace(i,{x:0,y:0,w:26,h:26},'#f2f2f2',SEL_K);if(!ed)txt('©QIZ48',25,25,4,'#ffffff','DotGothic16','right')}ctx.restore();
     if(add){const sub=B.h>=44,z=clamp(B.h*0.45,9,14);txt('エディットキャラを作る',nx,cy+z*0.36-(sub?7:0),z,SP.pink,'DotGothic16');if(sub)txt('写真から作れるよ（あと'+(4+ED_MAX-CHARAS.length)+'人）',nx,cy+15,10,'#8a8a8a','DotGothic16')}
     else{const nm=CHARAS[i].name,mw=B.x+B.w-(ed?74:24)-nx;let ns=Math.min(TALL?(nm.length>6?(k>1.9?14:12):k>1.9?20:17):nm.length>6?11:13,Math.max(9,B.h*0.62));for(;;ns-=0.5){ctx.font=ns+'px "DotGothic16"';if(ns<=7||ctx.measureText(nm).width<=mw)break}txt(nm,nx,cy+ns*0.36,ns,SP.ink,'DotGothic16')}
     if(done){ctx.font='300 '+(TALL?15:12)+'px "Helvetica Neue",Helvetica,Arial,"Hiragino Sans","Noto Sans JP",sans-serif';ctx.textAlign='center';ctx.fillStyle='#d9434e';ctx.fillText('SOLD OUT',B.x+B.w-(TALL?46:40),cy+4.5);ctx.textAlign='left'}
