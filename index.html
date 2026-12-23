@@ -99,6 +99,7 @@ const SS=3;
 const VH_MIN=340,VH_MAX=540,PD_MIN=290,PD_MAX=410,LAYS=[];let VH=256,TALL=false,PAD=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lay=f=>{LAYS.push(f);f()},setR=(L,A)=>A.forEach((a,i)=>Object.assign(L[i],{x:a[0],y:a[1],w:a[2],h:a[3]}));
 function setVH(v,pad){VH=v;TALL=v>256;PAD=TALL&&!!pad;for(const f of LAYS)f()}
+let SX=0; // スマホの 二人用 キャラ選択だけ：左右の 余白まで 広げる 幅（かたがわ。ほかの 画面は 0）
 function inSquare(f){if(!TALL)return f();const v=VH,p=PAD;setVH(256);try{return f()}finally{setVH(v,p)}}
 // 縦長の クイズ画面：top〜bot が 問題と 答え、その下が キャラ（右）と ふきだし（左）。cs=キャラの 大きさ、fy=足もと、qh=問題の わく、a=答えの 始まり、th=並べかえ・線つなぎの 題の わく、bx・bw=答えの ボタンの 左と 幅、pw=答えの パネルの 幅
 const TL={};
@@ -168,7 +169,7 @@ const duoOn=()=>(state==='quiz'&&G&&G.mode===2)||(state==='chara'&&sMode===2);
 /* タップ / クリック: さかさまの キャンバスは 座標も さかさまに */
 // iPhoneは タップ位置を 画面の上がわへ すこし ずらして 読みとる（下から 見る前提）。さかさまの 2P では それが 手前がわの ずれになるので、もどす。iPhoneで 測った 値なので iPhoneだけに つかう
 const P2_FIX=/iPhone|iPod/.test(navigator.userAgent)?10:0; // CSSピクセル
-function cPos(e,c){const r=c.getBoundingClientRect(),o=slid();let x=(e.clientX-o.x-r.left)/r.width*256,y=(e.clientY-o.y-r.top)/r.height*(c===cv?VH:256);if(c===cv2){x=256-x;y=256-y-(e.pointerType==='mouse'?0:P2_FIX*256/r.height)}return{x,y}}
+function cPos(e,c){const r=c.getBoundingClientRect(),o=slid();let x=(e.clientX-o.x-r.left)/r.width*(256+SX*2)-SX,y=(e.clientY-o.y-r.top)/r.height*(c===cv?VH:256);if(c===cv2){x=256-x;y=256-y-(e.pointerType==='mouse'?0:P2_FIX*256/r.height)}return{x,y}}
 for(const[c,pl]of[[cv,0],[cv2,1]]){
   c.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();sndOpen(false);const q=cPos(e,c);taps.push({pl,x:q.x,y:q.y});if(TAPDBG){const r=c.getBoundingClientRect(),vv=window.visualViewport,cs=getComputedStyle(document.body);lastTap[pl]={x:q.x,y:q.y,f:frame,t:'cY '+Math.round(e.clientY)+' top '+Math.round(r.top)+' h '+Math.round(r.height)+'|vvTop '+(vv?Math.round(vv.offsetTop):'-')+' vvH '+(vv?Math.round(vv.height):'-')+' inH '+innerHeight+' pad '+cs.paddingTop+' sa '+(navigator.standalone?1:0)+' sY '+Math.round(scrollY)+' bT '+Math.round(document.body.getBoundingClientRect().top)}}if(e.pointerType==='mouse')hover={pl,x:q.x,y:q.y}});
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const q=cPos(e,c);hover={pl,x:q.x,y:q.y,mv:1}});
@@ -355,8 +356,10 @@ function resize(){if(SHB&&document.activeElement&&document.activeElement.tagName
   const vv=window.visualViewport,W=Math.min(innerWidth,vv?vv.width:innerWidth)-pl-pr,H=Math.min(innerHeight,vv?vv.height:innerHeight)-pt-pb;
   if(duo)s=Math.min(W-12,(H-bh-28)/2);
   else{const aw=W-16,ah=H-bh-24,h=Math.floor(ah/aw*256);s=Math.min(aw,ah);pad=aw>=600&&navigator.maxTouchPoints>0&&h>=PD_MIN&&h<PD_MAX;if(pad||(aw>=120&&h>=VH_MIN)){s=aw;v=Math.min(VH_MAX,h)}}
-  s=Math.max(120,Math.floor(s));if(v!==VH||pad!==PAD){cv.height=v*SS;setVH(v,pad);if(G)G.cache={}}
-  for(const c of[cv,cv2])c.style.width=s+'px';cv.style.height=Math.round(s*VH/256)+'px';cv2.style.height=s+'px'}
+  s=Math.max(120,Math.floor(s));
+  const sx=duo&&state==='chara'&&navigator.maxTouchPoints>0&&W<600&&H>W?Math.max(0,Math.floor(((W-12)/s-1)*128)):0;if(sx!==SX){SX=sx;for(const c of[cv,cv2])c.width=(256+SX*2)*SS}
+  if(v!==VH||pad!==PAD){cv.height=v*SS;setVH(v,pad);if(G)G.cache={}}
+  for(const c of[cv,cv2])c.style.width=(SX?Math.floor(s*(256+SX*2)/256):s)+'px';cv.style.height=Math.round(s*VH/256)+'px';cv2.style.height=s+'px'}
 /* iPhoneの ホーム画面アプリの ずれなおし：
    横向きから 縦向きに もどしたとき（や キーボードを とじたとき）、iOSが ステータスバーの 高さぶん（約60px）の 見えない スクロールを のこすことがある。
    画面は position:fixed なので 絵は その場に 見えるのに、タップだけが その分 下に ずれる。
@@ -1518,7 +1521,7 @@ function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B
   else{const s=0.48*K;ctx.translate(cx,K===1?B.y+B.h+(ci===3?-3:1):B.y+B.h/2+((ci===3?58:62)/2-3)*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)} // 小さくした ときは 枠の まんなか
   ctx.restore()}
 // 大きい たちえ。dir=1 で 右むき、-1 で 左むき
-function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(0,104,90,152);else ctx.rect(166,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
+function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(-SX,104,90,152);else ctx.rect(166+SX,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
   if(isEd(ci)){const E=CHARAS[ci];if(E.cv){const S=ED_S,b=E.bb,rd=E.k==='r',q=rd?80/b.w:Math.min(88/b.w,118/b.h),w=b.w*q,h=b.h*q;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
       ctx.translate(cx,(rd?148:h<80?205-h/2:264-h)+(mood==='ok'?-Math.abs(Math.sin(t*0.2))*7*Math.max(0,1-t/60):top-134));if(rd)edPole(h-8,60,11);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,0,w,h)}ctx.restore();return}
   if(ci<2){const s=2.43,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx,top+(ci?10:16)+M.h*s);ctx.scale(-dir*s,s);drawChara(ci,mood,t,(frame%180)<8)}
@@ -1548,7 +1551,7 @@ function sfxPlane(){planeStop(0);if(!AC||!SE.plane)return;const s=AC.createBuffe
 function planeStop(fade){if(!planeSnd)return;const {s,g}=planeSnd;planeSnd=null;try{if(fade&&AC){const t=AC.currentTime;g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);s.stop(t+fade+0.05)}else s.stop()}catch(e){}}
 function akibaFrames(){return SE.akiba?Math.ceil(SE.akiba.duration*60):87}
 let planeS={x:280,y:18};
-function planeStart(){const r=Math.random()<0.5;planeS={x:r?282:-26,y:-20+Math.random()*150}}
+function planeStart(){const r=Math.random()<0.5;planeS={x:r?282+SX:-26-SX,y:-20+Math.random()*150}}
 function drawPlane(ax,ay){const a=frame-planeF;if(a<0||planeF<0)return;const D=PLANE_D,p=Math.min(1,a/D),e=1-Math.pow(1-p,2);
   const sx=planeS.x,sy=planeS.y,x=sx+(ax-sx)*e,y=sy+(ay-sy)*e,dl=Math.hypot(ax-sx,ay-sy)||1,ux=(ax-sx)/dl,uy=(ay-sy)/dl,ang=Math.atan2(uy,ux)+Math.PI/2,sc=1.5;
   const px=(c)=>{for(let r=0;r<PLANE.length;r++)for(let k=0;k<PLANE[r].length;k++){const ch=PLANE[r][k];if(ch==='.')continue;
@@ -1556,9 +1559,10 @@ function drawPlane(ax,ay){const a=frame-planeF;if(a<0||planeF<0)return;const D=P
   if(p<1)for(let i=1;i<=3;i++){const d=10+i*7,s=3-i*0.6;ctx.save();ctx.globalAlpha=0.7-i*0.18;ctx.fillStyle='#ffffff';ctx.fillRect(x-ux*d-s/2,y-uy*d-s/2,s,s);ctx.restore()} // ひこうきぐも
   ctx.save();ctx.translate(x+4,y+6);ctx.rotate(ang);ctx.globalAlpha=0.4;px('#000030');ctx.restore();
   ctx.save();ctx.translate(x,y);ctx.rotate(ang);px();ctx.restore()} // きめた ときの frame
+const selBack=()=>({x:CBACK.x-SX,y:CBACK.y,w:CBACK.w,h:CBACK.h}); // 二人用 キャラ選択の「戻る」
 function drawCharaSel(pl=0){if(sMode===1)return drawShopSel();const PS='Press Start 2P',op=1-pl;
-  const g=ctx.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0a1060');g.addColorStop(1,'#1a2a90');ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
-  ctx.save();ctx.globalAlpha=0.12;for(let i=0;i<8;i++){ctx.fillStyle='#ffffff';ctx.beginPath();const x=(i*37+frame*0.2)%300-20;ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x-30,256);ctx.lineTo(x-48,256);ctx.fill()}ctx.restore();
+  const g=ctx.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0a1060');g.addColorStop(1,'#1a2a90');ctx.fillStyle=g;ctx.fillRect(-SX,0,256+SX*2,256);
+  ctx.save();ctx.globalAlpha=0.12;const sn=Math.ceil(SX*2/37);for(let i=0;i<8+sn;i++){ctx.fillStyle='#ffffff';ctx.beginPath();const x=(i*37+frame*0.2)%(300+sn*37)-20-SX;ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x-30,256);ctx.lineTo(x-48,256);ctx.fill()}ctx.restore();
   // タイトル
   ctx.font='11px "'+PS+'"';ctx.textAlign='center';ctx.fillStyle='#000040';ctx.fillText('PLAYER SELECT',133,22);ctx.fillStyle='#e8e8ff';ctx.fillText('PLAYER SELECT',132,21);ctx.textAlign='left';
   // とうきょうの ちず
@@ -1570,12 +1574,13 @@ function drawCharaSel(pl=0){if(sMode===1)return drawShopSel();const PS='Press St
   const me=cDone[pl],you=cDone[op];
   txt(me?(you?'準備 OK！':'相手を待ってね…'):'キャラを選んでね',128,162,8,me?'#ffcf3a':'#ffffff','DotGothic16','center');
   // たちえ：じぶんは 左、あいては 右（えらびちゅうは うすく）
-  drawPortrait(cSel2[pl],36,1,frame-cOK[pl]<40?'ok':'idle',frame-cOK[pl]);
-  ctx.save();if(!you)ctx.globalAlpha=0.35;drawPortrait(cSel2[op],220,-1,frame-cOK[op]<40?'ok':'idle',frame-cOK[op]);ctx.restore();
+  const px=36+Math.min(8,SX)-SX; // 広げた ときは、端で 切れない ところまで 外がわへ
+  drawPortrait(cSel2[pl],px,1,frame-cOK[pl]<40?'ok':'idle',frame-cOK[pl]);
+  ctx.save();if(!you)ctx.globalAlpha=0.35;drawPortrait(cSel2[op],256-px,-1,frame-cOK[op]<40?'ok':'idle',frame-cOK[op]);ctx.restore();
   // なまえ
   const nameAt=(ci,x,p,al,dim)=>{ctx.save();if(dim)ctx.globalAlpha=0.5;txt(p?'2P':'1P',x,116,14,'#000030',PS,al);txt(p?'2P':'1P',x-1,115,14,PCOL[p],PS,al);
     const nm=CHARAS[ci].name,sz=nm.length>6?9:12;ctx.font=sz+'px "Mochiy Pop One"';hgTxt(nm,al==='left'?x+ctx.measureText(nm).width/2:x-ctx.measureText(nm).width/2,131,sz,'#ffffff','Mochiy Pop One');ctx.restore()};
-  nameAt(cSel2[pl],8,pl,'left',false);nameAt(cSel2[op],248,op,'right',!you);
+  nameAt(cSel2[pl],8-SX,pl,'left',false);nameAt(cSel2[op],248+SX,op,'right',!you);
   // かおの ならび
   if(CCARD.length>4)R(71,168,114,60,'#000030');else R(93,168,68,68,'#000030');
   CCARD.forEach((B,i)=>{drawFace(i,B,undefined,SEL_K);if(hover&&hover.pl===pl&&inRect(hover,B)){R(B.x,B.y,B.w,1,'#ffffff');R(B.x,B.y+B.h-1,B.w,1,'#ffffff')}});
@@ -1583,9 +1588,9 @@ function drawCharaSel(pl=0){if(sMode===1)return drawShopSel();const PS='Press St
     R(p?B.x+B.w-13:B.x-1,p?B.y+B.h-8:B.y-1,14,9,c);txt(p?'2P':'1P',p?B.x+B.w-6:B.x+6,p?B.y+B.h:B.y+7,7,'#ffffff',PS,'center')};
   if(you)cur(cSel2[op],op,true);cur(cSel2[pl],pl,me||(frame>>3)%4!==0);
   {const hs=me?'戻るで選び直せるよ':'タップで選んで もう一度タップで決定';ctx.font='7px "DotGothic16"';const hw=Math.ceil(ctx.measureText(hs).width);R(128-hw/2-4,242,hw+8,12,'rgba(0,0,40,.7)');txt(hs,128,251,7,'#c0c8ff','DotGothic16','center')}
-  arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'戻る',hover&&hover.pl===pl&&inRect(hover,CBACK),8)}
+  arBtn(CBACK.x-SX,CBACK.y,CBACK.w,CBACK.h,'戻る',hover&&hover.pl===pl&&inRect(hover,selBack()),8)}
 function charaUpdate(){if(sMode===1)return shopUpdate();if(cWait>0){if(frame-planeF===PLANE_D){planeStop(0.4);playSE('akiba',0.5)}if(--cWait===0)startQuiz(2);return}
-  for(let p=0;p<2;p++){const src=p?padP2:P,tp=tapOf(p),key=keyAns[p];let back=!!src.back||(tp&&inRect(tp,CBACK));
+  for(let p=0;p<2;p++){const src=p?padP2:P,tp=tapOf(p),key=keyAns[p];let back=!!src.back||(tp&&inRect(tp,selBack()));
     if(cDone[p]){if(back){cDone[p]=false;sfx.back()}continue}
     if(back){state='setup';sSel=5;setDuo(false);sfx.back();return}
     const s0=cSel2[p];let c=s0,pick=-1;
@@ -1703,13 +1708,13 @@ function update(){pollPad();
 // タップ確認モード（管理モードで ON/OFF）：さいごに タップした 位置に 十字を 出す
 let TAPDBG=!!LS.get('qiz48-tapdbg',false);const lastTap=[null,null];
 function drawTapDbg(){if(!TAPDBG)return;const duo=document.body.classList.contains('duo');
-  for(let p=0;p<(duo?2:1);p++){const T=lastTap[p];ctx=p?ctx2:ctx1;ctx.setTransform(SS,0,0,SS,0,0);
+  for(let p=0;p<(duo?2:1);p++){const T=lastTap[p];ctx=p?ctx2:ctx1;ctx.setTransform(SS,0,0,SS,SX*SS,0);
     const TH=p?256:VH;for(let x=0;x<=256;x+=32){ctx.fillStyle='rgba(0,255,255,.25)';ctx.fillRect(x,0,0.5,TH)}for(let y=0;y<=TH;y+=32)ctx.fillRect(0,y,256,0.5);
     if(T){ctx.fillStyle='#ff0040';ctx.fillRect(T.x-8,T.y-0.5,16,1);ctx.fillRect(T.x-0.5,T.y-8,1,16);ctx.strokeStyle='#ff0040';ctx.lineWidth=0.8;ctx.beginPath();ctx.arc(T.x,T.y,4,0,7);ctx.stroke();
       const L=T.t.split('|');ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(0,0,256,18);ctx.font='6px sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffff80';ctx.fillText('x '+T.x.toFixed(1)+' y '+T.y.toFixed(1)+' '+L[0],2,7);ctx.fillText(L[1],2,15)}}
   ctx=ctx1}
-function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;
-  if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='rank')drawRank();else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
+function draw(){ctx=ctx1;ctx.setTransform(SS,0,0,SS,SX*SS,0);ctx.imageSmoothingEnabled=false;
+  if(state==='title'){drawTitle();if(tConf)drawTitleConfirm()}else if(state==='rank')drawRank();else if(state==='chara'){drawCharaSel(0);if(sMode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,SX*SS,0);ctx.imageSmoothingEnabled=false;drawCharaSel(1);ctx=ctx1}}else if(state==='setup')drawSetup();
   else{qzDraw(G,0);if(G.pause||G.quit)drawPause(G,0,G.quit);
     if(G.mode===2){ctx=ctx2;ctx.setTransform(SS,0,0,SS,0,0);ctx.imageSmoothingEnabled=false;qzDraw(G,1);if(G.pause)drawPause(G,1);ctx=ctx1}}}
 // サバイバルは ポーズなし：ほかの アプリを 見ていた あいだも 時間を 進める（制限時間の ない 答えの画面で とじれば、そこで 休める）
