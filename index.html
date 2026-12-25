@@ -460,9 +460,9 @@ function edSeat(E,mood,t,dy){if(!E.cv)return;const Y=182;ctx.save();ctx.beginPat
   ctx.translate(ED_CX+(mood==='ng'?Math.sin(t*0.7)*2*Math.max(0,1-t/30):0),Y+dy);ctx.rotate(edRot(mood,t));
   if(E.k==='r'){const q=ED_D/2+ED_P;edPole(ED_CY-Y,70);ctx.drawImage(E.cv,-q,ED_CY-Y-q,q*2,q*2)}else ctx.drawImage(E.cv,ED_X-ED_P-ED_CX,ED_Y-ED_P-Y,ED_W+ED_P*2,ED_H+ED_P*2);ctx.restore();
   if(mood==='think'){const x=ED_CX+28,y=ED_Y+17+Math.sin(frame*0.12)*2;ctx.save();ctx.font='20px "Mochiy Pop One"';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#ffffff';ctx.strokeText('？',x,y);ctx.fillStyle='#ff5a8a';ctx.fillText('？',x,y);ctx.restore()}}
-// けっかの 画面：アクリルスタンドの ように 台に 立てる。足もとが (0,0)
-function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,up=E.k==='r'?12:0,q=Math.min((64-up)/b.h,48/b.w),w=b.w*q,h=b.h*q;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.rotate(edRot(mood,t));
-  if(up)edPole(-up-8,up+6,5);ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,-h-3-up,w,h);qzRound(-20,-4.5,40,6.5,3,C.ink);qzRound(-19,-3.5,38,4.5,2,'#ffffff');ctx.restore()}
+// けっかの 画面：写真だけを 影の 上に おく（台や 持ち手は かかない）。足もとが (0,0)
+function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,q=Math.min(64/b.h,(E.k==='r'?54:48)/b.w),w=b.w*q,h=b.h*q;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.rotate(edRot(mood,t));
+  ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,-w/2,-h,w,h);ctx.restore()}
 // かお（四角い タイル）：丸い枠は 写真ごと、そのままは 頭の ほうを 大きく
 function edFace(E,B){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){ctx.drawImage(E.im,B.x,B.y,B.w,B.h);return}
   const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+m,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
