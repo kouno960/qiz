@@ -3,7 +3,7 @@
 //   つながらないとき、または WAIT 秒たっても読みこめないとき（電波が弱いなど）は、保存しておいた版ですぐ始める。
 //   そのあいだも裏で最新版の読みこみは続けて保存するので、次に開いたときは最新版になる
 // ・アイコンやフォントは保存しておいた物を優先
-const CACHE = 'qiz48-v5';
+const CACHE = 'qiz48-v6';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const WAIT = 4000;
 
