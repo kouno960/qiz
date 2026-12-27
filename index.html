@@ -1068,7 +1068,7 @@ function rkRow(e,x,y,z,xr,ys,zs){const F='Mochiy Pop One',p=e.score+'問',w=(s,q
 // 神7 の 画面（サバイバルを えらんだ あと）
 function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24,13,'#ffcf3a',C.ink,PS);
   const s=topState();if(TALL)drawRankT(s);else{
-  arPanel(20,36,216,186,'QIZ48神7（サバイバル）');txt('全部・ミックス・3回間違えたら終わり',128,68,8,'#8a5a8a','DotGothic16','center');
+  arPanel(20,36,216,186,'QIZ48神7（サバイバルランク）');txt('全部・ミックス・3回間違えたら終わり',128,68,8,'#8a5a8a','DotGothic16','center');
   if(s!=='ok'){const m=topMsg2(s);
     txt(m[0],128,128,11,C.ink,'Mochiy Pop One','center');txt(m[1],128,146,9,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,136,10,C.ink,'DotGothic16','center');
@@ -1094,7 +1094,7 @@ function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24
 const topMsg2=s=>s==='off'?['QIZ48神7は','kouno960.github.io/qiz 版で見られるよ']:s==='err'?['つながりません','（自分のBESTは残るよ）']:['読みこみ中…',''];
 // 神7 の 画面（縦長）
 function drawRankT(s){const lo=clamp((340-VH)/50,0,1),py=38-lo*5,ph=VH-py-38+lo*7,top=py+26,foot=TL.big?82:66-lo*4,y0=top+(TL.big?24:20-lo*2),yb=py+ph-foot,f=TL.big?1:0;
-  arPanel(10,py,236,ph,'QIZ48神7（サバイバル）',26,14);txt('全部・ミックス・3回間違えたら終わり',128,top+(f?16:14),10,'#8a5a8a','DotGothic16','center');
+  arPanel(10,py,236,ph,'QIZ48神7（サバイバルランク）',26,14);txt('全部・ミックス・3回間違えたら終わり',128,top+(f?16:14),10,'#8a5a8a','DotGothic16','center');
   if(s!=='ok'){const m=topMsg2(s),y=(y0+yb)/2;txt(m[0],128,y-6,15,C.ink,'Mochiy Pop One','center');txt(m[1],128,y+16,11,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,(y0+yb)/2,11,C.ink,'DotGothic16','center');
     const h1=Math.round(clamp((yb-y0)*0.24,38-lo*7,62)),g1=7-lo*3,st=clamp((yb-y0-h1-g1-1)/(TOP_N-1),13,46),MC=['#ffcf3a','#c8d0e0','#e0a070'];
@@ -1599,7 +1599,7 @@ function introT(Q,tx,best){const f=TL.big?1:0,lo=clamp((340-VH)/50,0,1)*6,py=f?6
   if(Q.surv){fitTxt(topText(),y1+10+u*3,218,10,'#e8a010');txt(best,128,y1+24+u*7,10,'#c07aa0',PS,'center');drawSticks(Q,113,y1+34+u*9)}else txt(best,128,py+ph-14,11,'#c07aa0',PS,'center');
   if(Q.t>30)blink(VH-(f?24:PAD?15:18),'〔Zでスタート｜タップでスタート〕',15)}
 /* けっか（縦長・ひとり用）。pop=1つずつ ドンと 出す */
-const survMsg=sc=>sc>=30?'伝説のファン！':sc>=20?'QIZ48総監督！':sc>=10?'QIZ48センター！':sc>=5?'普通のヲタク！':'一般人！';
+const survMsg=sc=>sc>=40?'QIZ48プロデューサー！':sc>=30?'QIZ48レジェンド！':sc>=20?'QIZ48総監督！':sc>=10?'QIZ48センター！':sc>=5?'普通のヲタク！':'一般人！';
 const normMsg=r=>r>=1?'QIZ48レジェンド！':r>=0.8?'QIZ48総監督！':r>=0.7?'QIZ48センター！':r>=0.4?'普通のヲタク！':'一般人！';
 function resultT(Q,pop){const t=Q.t,PS='Press Start 2P',f=TL.big?1:0,sc=Q.ok[0],col=Q.pass?'#e8407a':'#5a6aa8',yb=RBTN[2].y-8;
   outlineText('QIZ48',f?30:26,f?17:14,'#ffcf3a',C.ink,PS);const py=f?42:36;qzRound(10,py,236,VH-py-10,11,'rgba(255,255,255,.95)');hgTxt('結果',128,py+22,f?17:15,'#ff5a8a','Mochiy Pop One');
