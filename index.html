@@ -879,7 +879,7 @@ function shotResult1(Q){const S=4,c=document.createElement('canvas');c.width=256
     const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'')+'・'+(Q.surv?'サバイバル':Q.n+'問');
     if(Q.mode===1){const rk=Q.surv&&Q.topRank,fy=rk?194:186;
       if(rk===1){qzRound(36,177,184,16,6,'#ffcf3a');qzRound(37,178,182,14,5,'#fff0a0');ctx.save();ctx.translate(58,186);ctx.scale(0.7,0.7);drawCrown(0,0);ctx.restore();txt('世界一位のヲタク！',134,189,10,'#b01858','Mochiy Pop One','center')}
-      else if(rk){qzRound(36,177,184,16,6,'#ff9cc8');txt('みんなのTOP5で '+rk+'位！',128,189,10,C.ink,'Mochiy Pop One','center')}
+      else if(rk){qzRound(36,177,184,16,6,'#ff9cc8');txt('QIZ48神7で '+rk+'位！',128,189,10,C.ink,'Mochiy Pop One','center')}
       shFace(Q,0,{x:44,y:fy,w:40,h:40});R(44,fy,40,1,'#e0c8d8');txt('キャラ：'+shName(Q,0),94,fy+17,10,'#3a1a3a','Mochiy Pop One');txt(cf,94,fy+33,9,'#8a5a8a')}
     else{shFace(Q,0,{x:28,y:194,w:36,h:36});shFace(Q,1,{x:192,y:194,w:36,h:36});txt('1P '+shName(Q,0),70,212,8,PCOL[0],'Mochiy Pop One');txt(shName(Q,1)+' 2P',186,226,8,PCOL[1],'Mochiy Pop One','right');txt(cf,128,240,8,'#8a5a8a','DotGothic16','center')}
 txt('#QIZ48  kouno960.github.io/qiz',128,252,7,'#ffffff','DotGothic16','center');ctx.restore()}finally{ctx=old;Q.shot=false;Q.t=ot;Q.rv=orv}
@@ -922,7 +922,7 @@ function shotQuiz(Q){const W=1080,P=48,M=Q.mode,old=ctx,LAST=5,MAXP=3,GAP=24;
     out.push(c.toDataURL('image/png'))});
   return out}
 function shareText(Q){const cf=LV_NAME[Q.cfg.lv]+'・'+TY_NAME[Q.cfg.ty].replace(/\s/g,'');
-  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！${Q.topRank===1?' 世界一位のヲタクになった！👑':Q.topRank?' みんなのTOP5で'+Q.topRank+'位！':''} 最大${Q.maxC[0]}Combo（${cf}／キャラ：${shName(Q,0)}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${shName(Q,0)}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
+  return (Q.mode===2?`QIZ48 ふたりで対戦！ 1P ${Q.score[0]}点 vs 2P ${Q.score[1]}点（${cf}・${Q.n}問）`:Q.surv?`QIZ48 サバイバルで ${Q.ok[0]}問正解！${Q.topRank===1?' 世界一位のヲタクになった！👑':Q.topRank?' QIZ48神7で'+Q.topRank+'位！':''} 最大${Q.maxC[0]}Combo（${cf}／キャラ：${shName(Q,0)}）`:`QIZ48 で ${Q.ok[0]}/${Q.n}問正解！（${cf}／キャラ：${shName(Q,0)}）`)+' #QIZ48 https://kouno960.github.io/qiz/'}
 function prepShare(Q){if(Q.shareFiles)return Q.shareFiles;try{{const qs=shotQuiz(Q);Q.shareFiles=[dataURLtoFile(shotResult(Q),'qiz48_result.png')].concat(qs.map((u,i)=>dataURLtoFile(u,qs.length>1?'qiz48_quiz'+(i+1)+'.png':'qiz48_quiz.png')))}}catch(e){Q.shareFiles=null}return Q.shareFiles}
 const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function doShare(Q){if(SHB)return;if(edIn(Q))openPhotoAsk(Q);else share1(Q)}
@@ -1050,51 +1050,54 @@ function openEdit(ci){if(SHB)return;shbCSS();sfx.item();const cur=isEd(ci)?CHARA
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();inp.blur()}else if(e.key==='Escape')closeShareBox()});
   if(cur&&cur.im){const o=edCv(cur.im.naturalWidth,cur.im.naturalHeight);o.getContext('2d').drawImage(cur.im,0,0);src=o;b=edScan(o);auto();s0=1/ED_S;v=k==='r'?{x:ED_CX,y:ED_CY,s:ED_D/o.width}:{x:ED_X+ED_W/2,y:ED_Y+ED_H/2,s:ED_W/o.width}}
   document.body.appendChild(el);SHB={el,urls:[]};show()}
-/* ---------- みんなのTOP5（サバイバル）：Firebase。GitHub Pages版だけで うごく ---------- */
+/* ---------- QIZ48神7（サバイバルの みんなの 上位7人）：Firebase。GitHub Pages版だけで うごく ---------- */
 const SURV_CFG={lv:4,n:3,ty:7};
 const TOP_ON=/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='localhost';
-const TOP_N=5,T0=Date.now();let topErr=false,rT=0;
-// この端末の しるし（でたらめな 10文字）。TOP5は 1台に 1つ：おなじ しるしの 記録は いちばん いいものだけ のせる
+const TOP_N=7,T0=Date.now();let topErr=false,rT=0;
+// この端末の しるし（でたらめな 10文字）。神7は 1台に 1つ：おなじ しるしの 記録は いちばん いいものだけ のせる
 const PID=(()=>{let p=String(LS.get('qiz48-pid',''));if(!/^[a-z0-9]{10}$/.test(p)){p='';while(p.length<10)p+=Math.floor(Math.random()*36).toString(36);if(TOP_ON)LS.set('qiz48-pid',p)}return p})();
 const topList=()=>window.QizTop?window.QizTop.list():null;
 function topFetch(){if(!TOP_ON||!window.QizTop)return Promise.resolve(null);return window.QizTop.fetch5().then(r=>{topErr=!r;return r})}
 addEventListener('qiztop-ready',topFetch);
 function topState(){if(!TOP_ON)return 'off';if(!window.QizTop)return Date.now()-T0>8000?'err':'load';const L=topList();if(!L)return topErr?'err':'load';return 'ok'}
-function topText(){const s=topState();if(s==='off')return 'みんなのTOPは kouno960.github.io/qiz 版で見られるよ';if(s==='err')return 'みんなのTOP：つながりません';if(s==='load')return 'みんなのTOP：読みこみ中…';
+function topText(){const s=topState();if(s==='off')return 'QIZ48神7は kouno960.github.io/qiz 版で見られるよ';if(s==='err')return 'みんなのTOP：つながりません';if(s==='load')return 'みんなのTOP：読みこみ中…';
   const L=topList();return L.length?'みんなのTOP '+L[0].score+'問（'+L[0].name+'）':'みんなのTOP：まだだれもいないよ'}
-// TOP5 の 画面（サバイバルを えらんだ あと）
+// 名前と 点数を 1行に かく。長い 名前は 点数に 重ならない 大きさまで 小さく する
+function rkRow(e,x,y,z,xr,ys,zs){const F='Mochiy Pop One',p=e.score+'問',w=(s,q)=>{ctx.font=`${q}px "${F}"`;return ctx.measureText(s).width},m=xr-w(p,zs)-7-x;while(z>6&&w(e.name,z)>m)z-=0.5;
+  txt(e.name,x,y,z,C.ink,F);txt(p,xr,ys,zs,'#e8407a',F,'right')}
+// 神7 の 画面（サバイバルを えらんだ あと）
 function drawRank(){const PS='Press Start 2P';qzBG(frame);outlineText('QIZ48',24,13,'#ffcf3a',C.ink,PS);
   const s=topState();if(TALL)drawRankT(s);else{
-  arPanel(20,36,216,186,'みんなのTOP5（サバイバル）');txt('全部・ミックス・3回間違えたら終わり',128,70,8,'#8a5a8a','DotGothic16','center');
+  arPanel(20,36,216,186,'QIZ48神7（サバイバル）');txt('全部・ミックス・3回間違えたら終わり',128,68,8,'#8a5a8a','DotGothic16','center');
   if(s!=='ok'){const m=topMsg2(s);
     txt(m[0],128,128,11,C.ink,'Mochiy Pop One','center');txt(m[1],128,146,9,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,136,10,C.ink,'DotGothic16','center');
     const MC=['#ffcf3a','#c8d0e0','#e0a070'];
     for(let i=0;i<Math.min(TOP_N,L.length);i++){const e=L[i];
-      if(i===0){const y=78,h=32,t=frame; // 1位：世界一位のヲタク（金色に 光る）
+      if(i===0){const y=73,h=31,t=frame; // 1位：世界一位のヲタク（金色に 光る）
         ctx.save();ctx.shadowColor='#ffcf3a';ctx.shadowBlur=9+Math.sin(t*0.15)*5;qzRound(28,y,200,h,7,'#ffcf3a');ctx.restore();
         const g=ctx.createLinearGradient(30,y,226,y+h);g.addColorStop(0,'#fff6c0');g.addColorStop(0.5,'#ffe070');g.addColorStop(1,'#ffc030');qzRound(30,y+2,196,h-4,6,g);
         const sx=((t*2)%300)-20;ctx.save();ctx.beginPath();ctx.rect(30,y+2,196,h-4);ctx.clip();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+10,y);ctx.lineTo(sx-4,y+h);ctx.lineTo(sx-14,y+h);ctx.fill();ctx.restore();
         drawCrown(44,y+17);
-        txt('世界一位のヲタク',58,y+12,8,(t>>3)%2?'#e8407a':'#b01858','Mochiy Pop One');
-        txt(e.name,58,y+26,e.name.length>8?10:12,C.ink,'Mochiy Pop One');txt(e.score+'問',221,y+25,13,'#e8407a','Mochiy Pop One','right');
+        txt('世界一位のヲタク',58,y+11.5,8,(t>>3)%2?'#e8407a':'#b01858','Mochiy Pop One');
+        rkRow(e,58,y+26,12,221,y+25,13);
         for(let k=0;k<4;k++){const a=t*0.04+k*Math.PI/2;sparkle(128+Math.cos(a)*106,y+16+Math.sin(a)*22,(t+k*9)%24<12?2.4:1.6)}
         continue}
-      const y=114+(i-1)*22;qzRound(30,y,196,19,5,i<3?'#fff0d0':'#f6eef4');
-      circ(44,y+9.5,7.5,i<3?MC[i]:'#b8a8c8');txt(String(i+1),44,y+13.5,8,'#ffffff','Press Start 2P','center');
-      txt(e.name,58,y+14,10,C.ink,'Mochiy Pop One');txt(e.score+'問',218,y+14,10,'#e8407a','Mochiy Pop One','right')}}
+      const y=106.5+(i-1)*15.5;qzRound(30,y,196,14,4,i<3?'#fff0d0':'#f6eef4');
+      circ(44,y+7,6,i<3?MC[i]:'#b8a8c8');txt(String(i+1),44.5,y+10.2,6.5,'#ffffff','Press Start 2P','center');
+      rkRow(e,58,y+10.6,9.5,218,y+10.6,9.5)}}
   txt('BEST（この端末） '+(BEST[bestKey()]||0)+'問',128,208,9,'#c07aa0','DotGothic16','center');
-  if(s!=='off')txt('TOP5は1台に1つ。最高を更新したら登録できるよ',128,219,8,'#8a5a8a','DotGothic16','center');
+  if(s!=='off')txt('神7は1台に1つ。最高を更新したら登録できるよ',128,219,8,'#8a5a8a','DotGothic16','center');
   txt('サバイバル中はポーズできないよ（時間は止まらない）',128,234,8,'#ffcf3a','DotGothic16','center')}
   if(rT>20)blink(TALL?VH-(PAD?14:18):246,'〔Zでキャラ選びへ｜タップでキャラ選びへ〕',TALL?13:10);
   arBtn(CBACK.x,CBACK.y,CBACK.w,CBACK.h,'戻る',hover&&inRect(hover,CBACK),TALL?10:8)}
-const topMsg2=s=>s==='off'?['みんなのTOPは','kouno960.github.io/qiz 版で見られるよ']:s==='err'?['つながりません','（自分のBESTは残るよ）']:['読みこみ中…',''];
-// TOP5 の 画面（縦長）
+const topMsg2=s=>s==='off'?['QIZ48神7は','kouno960.github.io/qiz 版で見られるよ']:s==='err'?['つながりません','（自分のBESTは残るよ）']:['読みこみ中…',''];
+// 神7 の 画面（縦長）
 function drawRankT(s){const lo=clamp((340-VH)/50,0,1),py=38-lo*5,ph=VH-py-38+lo*7,top=py+26,foot=TL.big?82:66-lo*4,y0=top+(TL.big?24:20-lo*2),yb=py+ph-foot,f=TL.big?1:0;
-  arPanel(10,py,236,ph,'みんなのTOP5（サバイバル）',26,14);txt('全部・ミックス・3回間違えたら終わり',128,top+(f?16:14),10,'#8a5a8a','DotGothic16','center');
+  arPanel(10,py,236,ph,'QIZ48神7（サバイバル）',26,14);txt('全部・ミックス・3回間違えたら終わり',128,top+(f?16:14),10,'#8a5a8a','DotGothic16','center');
   if(s!=='ok'){const m=topMsg2(s),y=(y0+yb)/2;txt(m[0],128,y-6,15,C.ink,'Mochiy Pop One','center');txt(m[1],128,y+16,11,'#8a5a8a','DotGothic16','center')}
   else{const L=topList();if(!L.length)txt('まだだれもいないよ！ 1番乗りをねらおう',128,(y0+yb)/2,11,C.ink,'DotGothic16','center');
-    const h1=Math.round(clamp((yb-y0)*0.24,38-lo*4,62)),st=clamp((yb-y0-h1-8)/4,18.5,46),MC=['#ffcf3a','#c8d0e0','#e0a070'];
+    const h1=Math.round(clamp((yb-y0)*0.24,38-lo*7,62)),g1=7-lo*3,st=clamp((yb-y0-h1-g1-1)/(TOP_N-1),13,46),MC=['#ffcf3a','#c8d0e0','#e0a070'];
     for(let i=0;i<Math.min(TOP_N,L.length);i++){const e=L[i];
       if(i===0){const t=frame,y=y0,h=h1; // 1位：世界一位のヲタク（金色に 光る）
         ctx.save();ctx.shadowColor='#ffcf3a';ctx.shadowBlur=9+Math.sin(t*0.15)*5;qzRound(18,y,220,h,8,'#ffcf3a');ctx.restore();
@@ -1102,15 +1105,15 @@ function drawRankT(s){const lo=clamp((340-VH)/50,0,1),py=38-lo*5,ph=VH-py-38+lo*
         const sx=((t*2)%320)-20;ctx.save();ctx.beginPath();ctx.rect(20,y+2,216,h-4);ctx.clip();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+12,y);ctx.lineTo(sx-6,y+h);ctx.lineTo(sx-18,y+h);ctx.fill();ctx.restore();
         ctx.save();ctx.translate(39,y+h/2+2);ctx.scale(1.4,1.4);drawCrown(0,0);ctx.restore();
         txt('世界一位のヲタク',60,y+h*0.36,f?12:10,(t>>3)%2?'#e8407a':'#b01858','Mochiy Pop One');
-        txt(e.name,60,y+h*0.8,e.name.length>8?12:15,C.ink,'Mochiy Pop One');txt(e.score+'問',231,y+h*0.76,f?18:16,'#e8407a','Mochiy Pop One','right');
+        rkRow(e,60,y+h*0.8,15,231,y+h*0.76,f?18:16);
         for(let k=0;k<4;k++){const a=t*0.04+k*Math.PI/2;sparkle(128+Math.cos(a)*116,y+h/2+Math.sin(a)*(h*0.62),(t+k*9)%24<12?3:2)}
         continue}
-      const y=y0+h1+7+(i-1)*st,h=st-5,cy=y+h/2;qzRound(18,y,220,h,6,i<3?'#fff0d0':'#f6eef4');
+      const y=y0+h1+g1+(i-1)*st,h=st-clamp(st*0.2,1.5,5),cy=y+h/2;qzRound(18,y,220,h,6,i<3?'#fff0d0':'#f6eef4');
       const r=Math.min(11,h*0.42);circ(36,cy,r,i<3?MC[i]:'#b8a8c8');txt(String(i+1),36.5,cy+r*0.5,Math.round(r),'#ffffff','Press Start 2P','center');
-      txt(e.name,56,cy+5,h>26?14:11,C.ink,'Mochiy Pop One');txt(e.score+'問',231,cy+5,h>26?15:12,'#e8407a','Mochiy Pop One','right')}}
+      rkRow(e,56,cy+(h>26?5:h>15?4:3.6),h>26?14:h>21?12:h>15?11:10,231,cy+(h>26?5:h>15?4.2:3.8),h>26?15:h>15?12:10.5)}}
   const yf=py+ph,lh=f?16:13.5;R(20,yf-foot+2,216,1,'#f0c0d8');
   txt('BEST（この端末） '+(BEST[bestKey()]||0)+'問',128,yf-foot+(f?19:15),f?13:11,'#c0508a','DotGothic16','center');
-  [[s==='off'?'全部のレベルから いろんな種類が出るよ':'TOP5は1台に1つ。最高を更新したら登録できるよ','#8a5a8a'],['サバイバル中はポーズできないよ','#e8407a'],['アプリを切り替えても時間は進むよ','#e8407a']].forEach(([m,c],i)=>txt(m,128,yf-foot+(f?37:29)+i*lh,i?(f?12:11):10,c,'DotGothic16','center'))}
+  [[s==='off'?'全部のレベルから いろんな種類が出るよ':'神7は1台に1つ。最高を更新したら登録できるよ','#8a5a8a'],['サバイバル中はポーズできないよ','#e8407a'],['アプリを切り替えても時間は進むよ','#e8407a']].forEach(([m,c],i)=>txt(m,128,yf-foot+(f?37:29)+i*lh,i?(f?12:11):10,c,'DotGothic16','center'))}
 function drawCrown(x,y){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.moveTo(-9,5);ctx.lineTo(-9,-4);ctx.lineTo(-4.5,0);ctx.lineTo(0,-8);ctx.lineTo(4.5,0);ctx.lineTo(9,-4);ctx.lineTo(9,5);ctx.closePath();
   ctx.fillStyle='#ffcf3a';ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.fill();ctx.stroke();circ(0,-8,1.8,'#ff5a8a');circ(-9,-4,1.4,'#3a8aff');circ(9,-4,1.4,'#3a8aff');ctx.fillStyle='#e8a010';ctx.fillRect(-8,2,16,1.5);ctx.restore()}
 function sparkle(x,y,s){ctx.save();ctx.fillStyle='#ffffff';ctx.globalAlpha=0.95;ctx.beginPath();ctx.moveTo(x,y-s*2);ctx.lineTo(x+s*0.45,y-s*0.45);ctx.lineTo(x+s*2,y);ctx.lineTo(x+s*0.45,y+s*0.45);ctx.lineTo(x,y+s*2);ctx.lineTo(x-s*0.45,y+s*0.45);ctx.lineTo(x-s*2,y);ctx.lineTo(x-s*0.45,y-s*0.45);ctx.fill();ctx.restore()}
@@ -1124,9 +1127,9 @@ function topCheck(Q){Q.topAsk=false;Q.topNew=false;Q.topMsg=null;Q.topRank=0;con
 function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],me=Q.topMe;sfx.item();
   const el=document.createElement('div');el.id='shb';const bx=document.createElement('div');bx.className='bx nb';el.appendChild(bx);
   const mk=(t,cl,tx)=>{const e=document.createElement(t);if(cl)e.className=cl;if(tx!=null)e.textContent=tx;return e};
-  bx.appendChild(mk('h2','',me?'自分の最高を更新！':'みんなのTOP5 ランクイン！'));
+  bx.appendChild(mk('h2','',me?'自分の最高を更新！':'QIZ48神7 ランクイン！'));
   bx.appendChild(mk('div','st',sc+'問で '+Q.topRk+'位に入れるよ！ '+(me?'前の登録（'+me.score+'問）と入れかわるよ。':'')+'名前を入れてね（12文字まで）'));
-  bx.appendChild(mk('div','nt','※名前は みんなのTOP5で 公開されるよ。本名は入れないでね'));
+  bx.appendChild(mk('div','nt','※名前は QIZ48神7で みんなに公開されるよ。本名は入れないでね'));
   const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder='ななし';inp.value=String(LS.get('qiz48-topname','')||CHARAS[CHARA[0]].name).slice(0,12);inp.autocomplete='off';bx.appendChild(inp); // はじめては キャラの名前、つぎからは 前に 入れた 名前
   const ft=mk('div','ft'),ok=mk('button','','登録'),sk=mk('button','sub','ななしで登録'),no=mk('button','sub','登録しない');ft.append(ok,sk,no);bx.appendChild(ft);
   let done=false;const close=()=>{if(SHB&&SHB.el===el){SHB.onClose=null;closeShareBox()}};
@@ -1134,7 +1137,7 @@ function openNameBox(Q){if(SHB)return;shbCSS();const sc=Q.ok[0],me=Q.topMe;sfx.i
   const send=nm=>{if(done)return;done=true;nm=String(nm||'').trim().slice(0,12)||'ななし';if(nm!=='ななし')LS.set('qiz48-topname',nm);
     close();Q.topMsg=['登録中…',frame+900];
     window.QizTop.submit(sc,nm,PID).then(r=>{r=r||{};Q.topNew=r.rank>0;Q.topRank=r.rank>0?r.rank:0;Q.shareFiles=null;if(Q.topNew)sfx.item();
-      Q.topMsg=[Q.topNew?'みんなのTOP5に登録！ '+r.rank+'位':r.ok?(r.rank<0?'登録したよ！（順位は あとで見てね）':'おしかった！ TOP5に届かなかった'):r.late?'電波が弱くて 登録できなかったかも…':'登録できなかったよ',frame]})};
+      Q.topMsg=[Q.topNew?'QIZ48神7に登録！ '+r.rank+'位':r.ok?(r.rank<0?'登録したよ！（順位は あとで見てね）':'おしかった！ 神7に届かなかった'):r.late?'電波が弱くて 登録できなかったかも…':'登録できなかったよ',frame]})};
   ok.onclick=()=>send(inp.value);sk.onclick=()=>send('');no.onclick=cancel;
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();send(inp.value)}});
   inp.addEventListener('focus',()=>{try{inp.select()}catch(e){}});
@@ -1596,8 +1599,8 @@ function introT(Q,tx,best){const f=TL.big?1:0,lo=clamp((340-VH)/50,0,1)*6,py=f?6
   if(Q.surv){fitTxt(topText(),y1+10+u*3,218,10,'#e8a010');txt(best,128,y1+24+u*7,10,'#c07aa0',PS,'center');drawSticks(Q,113,y1+34+u*9)}else txt(best,128,py+ph-14,11,'#c07aa0',PS,'center');
   if(Q.t>30)blink(VH-(f?24:PAD?15:18),'〔Zでスタート｜タップでスタート〕',15)}
 /* けっか（縦長・ひとり用）。pop=1つずつ ドンと 出す */
-const survMsg=sc=>sc>=30?'伝説のファン！':sc>=20?'すごい！ ファンのかがみ！':sc>=10?'なかなかの物知り！':sc>=5?'もう少し！':'次はがんばろう！';
-const normMsg=r=>r>=1?'パーフェクト！':r>=0.8?'すごい！ ファンのかがみ！':r>=0.7?'なかなかの物知り！':r>=0.4?'もう少し！':'次はがんばろう！';
+const survMsg=sc=>sc>=30?'伝説のファン！':sc>=20?'QIZ48総監督！':sc>=10?'QIZ48センター！':sc>=5?'普通のヲタク！':'一般人！';
+const normMsg=r=>r>=1?'QIZ48レジェンド！':r>=0.8?'QIZ48総監督！':r>=0.7?'QIZ48センター！':r>=0.4?'普通のヲタク！':'一般人！';
 function resultT(Q,pop){const t=Q.t,PS='Press Start 2P',f=TL.big?1:0,sc=Q.ok[0],col=Q.pass?'#e8407a':'#5a6aa8',yb=RBTN[2].y-8;
   outlineText('QIZ48',f?30:26,f?17:14,'#ffcf3a',C.ink,PS);const py=f?42:36;qzRound(10,py,236,VH-py-10,11,'rgba(255,255,255,.95)');hgTxt('結果',128,py+22,f?17:15,'#ff5a8a','Mochiy Pop One');
   // 上から つめて ならべ、のこった ところに キャラを 立たせる
@@ -1888,11 +1891,11 @@ resize();requestAnimationFrame(loop);
 })();
 
 </script>
-<!-- ===== QIZ48 みんなのTOP5（Firebase Firestore・Authentication） =====
+<!-- ===== QIZ48神7：みんなの上位7人（Firebase Firestore・Authentication） =====
      GitHub Pages版だけで うごく（claude.aiのアーティファクトでは 外部通信が できない）。
      1台に 1つ：記録の ID を「p端末のしるし-…」にして、おなじ しるしの 記録は いちばん いいものだけ 数える（まえの しくみの 記録は 1件ずつ べつの人）。
      いつも サーバーに 直接 ききに行く：圏外なら すぐ「つながりません」に する（圏外の 書きこみを ためて あとで 送ることも しない）。
-     QizTop.fetch5() / list() / people() / submit(score,name,pid) / report({…}) / reports() / delReport(id) / fetchAll() / login() / logout() / user() / del(ids) -->
+     QizTop.fetch5()（いまは 7人ぶん） / list() / people() / submit(score,name,pid) / report({…}) / reports() / delReport(id) / fetchAll() / login() / logout() / user() / del(ids) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getFirestore, collection, doc, getDocsFromServer, runTransaction, query, orderBy, limit, deleteDoc, serverTimestamp }
@@ -1910,8 +1913,8 @@ resize();requestAnimationFrame(loop);
     appId: "1:870273592738:web:98b267a1eeb579f307d6fb"
   };
   const app = initializeApp(firebaseConfig), db = getFirestore(app), auth = getAuth(app);
-  const COL = "surv", REP = "reports", N = 5, WAIT = 12000;
-  let top5 = null, all = null, me = null;
+  const COL = "surv", REP = "reports", N = 7, WAIT = 12000;
+  let top = null, all = null, me = null;
   const cleanName = n => (String(n || "ななし").trim().slice(0, 12) || "ななし");
   const ms = t => (t && t.toMillis) ? t.toMillis() : Infinity;
   const late = (p, t) => { let id; return Promise.race([p, new Promise((_, no) => { id = setTimeout(() => no(new Error("timeout")), t); })]).finally(() => clearTimeout(id)); };
@@ -1933,7 +1936,7 @@ resize();requestAnimationFrame(loop);
     try {
       let L = await raw(20), P = people(L);
       if (P.length < N && L.length >= 20) P = people(await raw(200)); // おなじ人の 記録が おおいときは もっと とる
-      all = P; top5 = P.slice(0, N); return top5;
+      all = P; top = P.slice(0, N); return top;
     } catch (e) { console.warn("QizTop.fetch5", e); return null; }
   }
   async function fetchAll() { try { return people(await raw(300)).slice(0, 60); } catch (e) { console.warn("QizTop.fetchAll", e); return null; } }
@@ -1978,7 +1981,7 @@ resize();requestAnimationFrame(loop);
   getRedirectResult(auth).catch(() => {});
   onAuthStateChanged(auth, u => { me = u ? { uid: u.uid, email: u.email } : null; window.dispatchEvent(new Event("qiztop-auth")); });
 
-  window.QizTop = { fetch5, fetchAll, list: () => top5, people: () => all, submit, report, reports, delReport: id => rm(REP, id),
+  window.QizTop = { fetch5, fetchAll, list: () => top, people: () => all, submit, report, reports, delReport: id => rm(REP, id),
     login, logout: () => signOut(auth), user: () => me, del: ids => rm(COL, ids) };
   window.dispatchEvent(new Event("qiztop-ready"));
 </script>
