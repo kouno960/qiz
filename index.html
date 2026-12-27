@@ -426,12 +426,12 @@ const AZU={},AZU_A={ax:43.29,ay:182.65},CHI={};
 for(const k in AZU_SRC){const im=new Image();im.src=AZU_SRC[k];AZU[k]=im}
 const CH2={};for(const c in CH2_SRC){CH2[c]={};for(const k in CH2_SRC[c]){const im=new Image();im.src=CH2_SRC[c][k];CH2[c][k]=im}}
 for(const c in CH_SRC){CHI[c]={};for(const k in CH_SRC[c]){const im=new Image();im.src=CH_SRC[c][k];CHI[c][k]=im}}
-/* ---------- エディットキャラ：写真や 画像から 作る（3人まで） ----------
+/* ---------- エディットキャラ：写真や 画像から 作る（2人まで。前に 3人 作った 端末の 3人めは、自分で 消すまで のこす） ----------
    CHARAS の うしろ（4番〜）に ならぶ。画像は この端末の 中（LS の qiz48-edit）だけに 入れて、どこにも 送らない。
      k：'c'=そのまま（背景を 消した 画像なら 席に 立って 見える。まわりに 白い フチ）、'r'=丸い枠
      c：台の 色（BOOTH_COL の 4〜6）、img：枠に 合わせて 切りぬいた 画像
    枠の 位置は 正方形の ときの 座標（解答席は 上が 175）。枠の 下の ほうは 席に かくれる。画像は 1ドットを ED_S ばいで もつ */
-const ED_MAX=3,ED_S=4,ED_X=183,ED_Y=115,ED_W=72,ED_H=81,ED_CX=219,ED_CY=150,ED_D=50,ED_P=3,ED_HIDE='エディットキャラ';
+const ED_MAX=2,ED_OLD=3,ED_S=4,ED_X=183,ED_Y=115,ED_W=72,ED_H=81,ED_CX=219,ED_CY=150,ED_D=50,ED_P=3,ED_HIDE='エディットキャラ';
 const isEd=ci=>!!CHARAS[ci]&&CHARAS[ci].id==='edit',colOf=ci=>isEd(ci)?CHARAS[ci].c:ci;
 const edCv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
 // 絵が ある ところ（透明で ない ところ）の 四角と、透明な ところが あるか
@@ -450,7 +450,7 @@ function edBuild(E){const im=new Image();im.onload=()=>{if(E.img!==im.src&&E.img
 const edList=()=>CHARAS.slice(4).map(E=>({n:E.name,k:E.k,c:E.c,img:E.img}));
 // 保存して、ほんとうに 入ったか 読みなおして たしかめる
 function edStore(){const L=edList();LS.set('qiz48-edit',L);const q=LS.get('qiz48-edit',null);return Array.isArray(q)&&q.length===L.length&&q.every((e,i)=>e&&e.img===L[i].img&&e.n===L[i].n)}
-{const L=LS.get('qiz48-edit',[]);for(const e of Array.isArray(L)?L:[]){if(CHARAS.length>=4+ED_MAX||!e||typeof e.img!=='string'||!/^data:image\//.test(e.img))continue;
+{const L=LS.get('qiz48-edit',[]);for(const e of Array.isArray(L)?L:[]){if(CHARAS.length>=4+ED_OLD||!e||typeof e.img!=='string'||!/^data:image\//.test(e.img))continue;
   const used=v=>CHARAS.some(q=>q.c===v);CHARAS.push({id:'edit',name:String(e.n||'エディット').slice(0,10),k:e.k==='r'?'r':'c',c:[4,5,6].includes(e.c)&&!used(e.c)?e.c:[4,5,6].find(v=>!used(v)),img:e.img})}
   CHARAS.slice(4).forEach(edBuild)}
 const edRot=(mood,t)=>mood==='ok'?Math.sin(t*0.32)*0.07*Math.max(0,1-t/60):mood==='ng'?0.09*Math.min(1,t/6)*(t<50?1:Math.max(0,1-(t-50)/10)):mood==='think'?Math.sin(frame*0.05)*0.03:0;
@@ -1740,8 +1740,8 @@ function charaUpdate(){if(sMode===1)return shopUpdate();if(cWait>0){if(frame-pla
   if(cDone[0]&&cDone[1]){cWait=PLANE_D+akibaFrames()+10;planeF=frame;planeStart();sfxPlane()}}
 /* ---------- ひとりようの キャラえらび（リスト画面） ---------- */
 const SP={pink:'#d85c90',pale:'#fdeaf2',grey:'#c8c8c8',line:'#dcdcdc',ink:'#2a2a2a'};
-const SROW=Array.from({length:4+ED_MAX},()=>({})),SPILL={x:128,y:5,w:72,h:17},SMENU={x:206,y:0,w:50,h:25},STAB2={x:128,y:26,w:128,h:17},SDROP={x:8,y:48,w:240,h:19};
-// ならび：4人 → エディットキャラ → 「作る」（3人に なるまで）
+const SROW=Array.from({length:4+ED_OLD},()=>({})),SPILL={x:128,y:5,w:72,h:17},SMENU={x:206,y:0,w:50,h:25},STAB2={x:128,y:26,w:128,h:17},SDROP={x:8,y:48,w:240,h:19};
+// ならび：4人 → エディットキャラ → 「作る」（2人に なるまで）
 const rowN=()=>CHARAS.length+(CHARAS.length<4+ED_MAX?1:0);
 function layRows(){const n=rowN(),st=Math.floor(TALL?(VH-125)/n:131/n);SROW.forEach((B,i)=>Object.assign(B,i<n?{x:6,y:124+i*st,w:244,h:st-1}:{x:0,y:-99,w:0,h:0}))}
 lay(layRows);const edLayout=()=>{layRows();layCards()};
