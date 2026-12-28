@@ -485,9 +485,12 @@ function edStand(E,mood,t){if(!E.cv)return;const S=ED_S,b=E.bb,q=Math.min(64/b.h
 function edFace(E,B){if(!E.cv)return;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';if(E.k==='r'){ctx.drawImage(E.im,B.x,B.y,B.w,B.h);return}
   const S=ED_S,b=E.bb,d=Math.min(b.w,b.h),m=B.w*0.05;if(b.w>b.h*1.25){const q=(B.w-m*2)/b.w;ctx.drawImage(E.cv,b.x*S,b.y*S,b.w*S,b.h*S,B.x+m,B.y+(B.h-b.h*q)/2,b.w*q,b.h*q);return} // 横に 長いものは ぜんぶ 入れる
   ctx.drawImage(E.cv,(b.x+(b.w-d)/2)*S,b.y*S,d*S,d*S,B.x+m,B.y+m,B.w-m*2,B.h-m)}
+// かおの タイルに 縦線と 頬の 汗を かさねる（シェア画像で 間違いが 多かった とき・負けた とき）
+function edFaceNg(E,B){if(!E.cv)return;const N=edNg(E),b=E.bb,rd=E.k==='r',m=rd?0:B.w*0.05,wide=!rd&&b.w>b.h*1.25,d=wide?b.w:Math.min(b.w,b.h),q=(B.w-m*2)/d,x0=wide?b.x:b.x+(b.w-d)/2,X=v=>B.x+m+(v-x0)*q,Y=v=>(wide?B.y+(B.h-b.h*q)/2:B.y+m)+(v-b.y)*q;
+  ctx.drawImage(N.c,X(0),Y(0),N.iw*q,N.ih*q);sweat(Math.min(X(N.sx),B.x+B.w-B.w*.11),Y(N.sy)+B.w*.05,B.w*.075,0)}
 // 写真の かわりの 絵（シェア画像に 写真を 入れない とき）
-function edNoFace(ci,B){const P=BOOTH_COL[colOf(ci)],x=B.x+B.w/2,u=B.w/40;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[colOf(ci)]);
-  circ(x,B.y+16*u,9.5*u,P[1]);ctx.fillStyle=P[1];ctx.beginPath();ctx.ellipse(x,B.y+42*u,16*u,14*u,0,0,7);ctx.fill();txt('？',x,B.y+21*u,13*u,'#ffffff','Mochiy Pop One','center');ctx.restore()}
+function edNoFace(ci,B,mood){const P=BOOTH_COL[colOf(ci)],x=B.x+B.w/2,u=B.w/40;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,CH_BG[colOf(ci)]);
+  circ(x,B.y+16*u,9.5*u,P[1]);ctx.fillStyle=P[1];ctx.beginPath();ctx.ellipse(x,B.y+42*u,16*u,14*u,0,0,7);ctx.fill();txt('？',x,B.y+21*u,13*u,'#ffffff','Mochiy Pop One','center');if(mood==='ng')sweat(x+11*u,B.y+14*u,3.6*u,0);ctx.restore()}
 let CHARA=LS.get('qiz48-chara',[0,0]);if(!Array.isArray(CHARA)||CHARA.length<2)CHARA=[0,0];CHARA=CHARA.map(v=>v>=0&&v<CHARAS.length?v:0);
 // 足もとを (0,0) にして かく。mood: idle / ok / ng、t: その表情に なってからの フレーム
 function drawChara(ci,mood,t,blink,lift=0,sc=1){if(isEd(ci))return edStand(CHARAS[ci],mood,t);const id=(CHARAS[ci]||CHARAS[0]).id;
@@ -870,7 +873,8 @@ function reviewStep(Q,p,I){const R2=Q.rv[p],n=Q.log.length,fix=()=>{if(R2.sel<R2
   if(go&&R2.sel+go>=0&&R2.sel+go<n){R2.sel+=go;fix();sfx.sel()}}
 // ---- シェア用の 画像 ----
 // エディットキャラを 使っていたら、写真と 名前を シェアに 入れるか 毎回 きく（はじめは 入れない）
-const edIn=Q=>isEd(CHARA[0])||(Q.mode===2&&isEd(CHARA[1])),shName=(Q,p)=>isEd(CHARA[p])&&!Q.photo?ED_HIDE:CHARAS[CHARA[p]].name,shFace=(Q,p,B)=>isEd(CHARA[p])&&!Q.photo?edNoFace(CHARA[p],B):drawFace(CHARA[p],B);
+const edIn=Q=>isEd(CHARA[0])||(Q.mode===2&&isEd(CHARA[1])),shName=(Q,p)=>isEd(CHARA[p])&&!Q.photo?ED_HIDE:CHARAS[CHARA[p]].name,shMood=(Q,p)=>Q.mode===1?Q.pass?'ok':'ng':Q.score[p]>Q.score[1-p]?'ok':Q.score[p]<Q.score[1-p]?'ng':'idle', // けっかの 画面と 同じ 表情。ふたりは 勝ち＝喜ぶ・負け＝落ちこむ・引き分け＝ふつう
+  shFace=(Q,p,B)=>isEd(CHARA[p])&&!Q.photo?edNoFace(CHARA[p],B,shMood(Q,p)):drawFace(CHARA[p],B,undefined,1,shMood(Q,p),4);
 function dataURLtoFile(u,name){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new File([a],name,{type:'image/png'})}
 const shotResult=Q=>inSquare(()=>shotResult1(Q)); // シェア画像は いつも 正方形
 function shotResult1(Q){const S=4,c=document.createElement('canvas');c.width=256*S;c.height=256*S;const g=c.getContext('2d'),old=ctx,ot=Q.t,orv=Q.rv;
@@ -1678,10 +1682,10 @@ lay(()=>Object.assign(CBACK,TALL?{x:6,y:7,w:54,h:22}:{x:4,y:5,w:40,h:15}));
 const CH_BG=['#ffb6d5','#b8c8ff','#c8f0ff','#ffe0a0','#c8f4d4','#e0d0ff','#ffdcc0'];
 const SEL_K=0.7; // キャラ選択の 四角い 枠の 中の キャラの 大きさ（まえの 70%）。エディットキャラと、二人用の 左右の 立ち絵は 元の 大きさ
 // かお（タイル用）：足もと位置を 頭の高さから きめる。K=キャラの 大きさ（シェア画像は 1）
-function drawFace(ci,B,bg,K=1){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B);ctx.restore();return}
+function drawFace(ci,B,bg,K=1,mood='idle',up=0){ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();R(B.x,B.y,B.w,B.h,bg||CH_BG[colOf(ci)]);if(isEd(ci)){edFace(CHARAS[ci],B);if(mood==='ng')edFaceNg(CHARAS[ci],B);ctx.restore();return}
   const cx=B.x+B.w/2;
-  if(ci<2){const s=1.15*K,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0)*K,B.y+(ci&&K===1?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)}
-  else{const s=0.48*K;ctx.translate(cx,K===1?B.y+B.h+(ci===3?-3:1):B.y+B.h/2+((ci===3?58:62)/2-3)*s);ctx.scale(s,s);drawChara(ci,'idle',0,false)} // 小さくした ときは 枠の まんなか
+  if(ci<2){const s=1.15*K,M=CH2_M[ci?'azu':'yuna'];ctx.translate(cx+(ci?2:0)*K,B.y+(ci&&K===1?1:3)+M.h*s);ctx.scale(s,s);drawChara(ci,mood,mood==='idle'?0:60,false)}
+  else{const s=0.48*K;ctx.translate(cx,K===1?B.y+B.h+(ci===3?-3:1)-up:B.y+B.h/2+((ci===3?58:62)/2-3)*s);ctx.scale(s,s);drawChara(ci,mood,mood==='idle'?0:60,false)} // 小さくした ときは 枠の まんなか
   ctx.restore()}
 // 大きい たちえ。dir=1 で 右むき、-1 で 左むき
 function drawPortrait(ci,cx,dir,mood,t){ctx.save();ctx.beginPath();if(dir>0)ctx.rect(-SX,104,90,152);else ctx.rect(166+SX,104,90,152);ctx.clip();const top=134+Math.sin(frame*0.05)*1;
