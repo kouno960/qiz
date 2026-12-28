@@ -1640,7 +1640,9 @@ function drawTitle(){const PS='Press Start 2P',T1=TALL;qzBG(frame);
   ctx.font='34px "'+PS+'"';ctx.textAlign='center';ctx.fillStyle=C.ink;for(const[dx,dy]of[[-3,0],[3,0],[0,-3],[0,4],[-2,-2],[2,2],[-2,2],[2,-2],[0,5],[2,5],[-2,5]])ctx.fillText('QIZ48',dx,dy);
   const g=ctx.createLinearGradient(0,-30,0,2);g.addColorStop(0,'#fff6a0');g.addColorStop(0.5,'#ffcf3a');g.addColorStop(1,'#ff8a3a');ctx.fillStyle=g;ctx.fillText('QIZ48',0,0);
   ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(-92,-27,184,2);ctx.restore();
-  outlineText('クイズゲーム',ly+Math.round(30*lk),T1?Math.round(13*lk):13,'#ffffff','#ff5a8a','Mochiy Pop One');
+  {const S='QIZ48オールヲタククイズ祭',F='Mochiy Pop One',yy=ly+Math.round(30*lk);let z=T1?Math.round(13*lk):13,w; // 幅に 入る 大きさにして、両はしに 🏆（絵文字には ふちを つけない）
+    for(;;z-=0.5){ctx.font=`${z}px "${F}"`;w=ctx.measureText(S).width;if(z<=8||w+z*2.9<=238)break}
+    outlineText(S,yy,z,'#ffffff','#ff5a8a',F);ctx.save();ctx.font=`${z*1.1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.fillStyle='#ffcf3a';ctx.textAlign='center';for(const d of[-1,1])ctx.fillText('🏆',128+d*(w/2+z*0.8),yy);ctx.restore()}
   ['ひとりで遊ぶ','サバイバル','ふたりで対戦'].forEach((s,i)=>{const on=tSel===i||(hover&&inRect(hover,TBTN[i]));const B=TBTN[i],z=T1?Math.round(TL.th1*0.4):12;if(i===1)survBtn(B,on,z);else arBtn(B.x,B.y,B.w,B.h,s,on,z)});
   if(T1){txt('ふたりで：1台を向かい合って遊ぶよ',TBTN[2].x+TBTN[2].w/2,TBTN[2].y+TBTN[2].h+(PAD?13:14),PAD?9:10,'#c8a8e0','DotGothic16','center');bubble(null,'〔↑↓で選んで ¦Zで決定｜タップで¦選んでね〕',0,0,ly+Math.round(30*lk)+8)}
   else{txt('〔↑↓で選んで Zで決定｜タップで選んでね〕',97,226,9,'#e0c8f0','DotGothic16','center');
