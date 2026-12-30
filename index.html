@@ -1707,10 +1707,10 @@ function drawTitleConfirm(){const cy=Math.round((VH-256)/2);ctx.save();ctx.fillS
   R(26,72+cy,204,112,C.ink);R(28,74+cy,200,108,'#fff4fa');R(28,74+cy,200,18,'#ff5a8a');hgTxt('ふたりで対戦',128,87+cy,11,'#ffffff','Mochiy Pop One');
   ['ふたり用はスマホ・タブレットを','置いて向かい合って遊ぶことを','想定しています。','このまま進みますか？'].forEach((s,i)=>txt(s,128,108+cy+i*12,10,i===3?'#e8407a':C.ink,'DotGothic16','center'));
   ['進む','戻る'].forEach((s,i)=>{const B=TCB[i];arBtn(B.x,B.y,B.w,B.h,s,tConfSel===i||(hover&&inRect(hover,B)),10)})}
-/* 日本語 / English の 切りかえ（タイトルの ボタンの 上。キーボードは L） */
-const LBTN={};lay(()=>{if(!TALL){Object.assign(LBTN,{x:82,y:98,w:92,h:17});return}const lk=clamp((TL.t0-14)/104,1,1.32),a=Math.round(TL.t0*0.5+2)+Math.round(30*lk)+7,b=TL.t0-5,h=clamp(b-a-3,15,22);Object.assign(LBTN,{x:75,y:Math.round((a+b-h)/2),w:106,h})});
-function drawLang(){const B=LBTN,hv=hover&&inRect(hover,B),w=B.w/2,z=Math.min(TALL?11:9,B.h*0.56);qzRound(B.x-1,B.y-1,B.w+2,B.h+2,B.h/2+1,hv?'#ffcf3a':C.ink);qzRound(B.x,B.y,B.w,B.h,B.h/2,'#3a2a6a');qzRound(B.x+(EN?w:0),B.y,w,B.h,B.h/2,'#ff9cc8');
-  const o=EN;EN=false;[['日本語',!o],['English',o]].forEach(([s,on],i)=>txt(s,B.x+w*(i+0.5),B.y+B.h/2+z*0.37,z,on?C.ink:'#c8b8e8','Mochiy Pop One','center'));EN=o}
+/* 日本語 / English の 切りかえ（タイトル画面の 左下に 小さく。おせる 広さは 見た目より 大きい。キーボードは L） */
+const LBTN={};lay(()=>Object.assign(LBTN,TALL?{x:5,y:VH-32,w:92,h:32}:{x:5,y:242,w:78,h:14}));
+function drawLang(){const B=LBTN,hv=hover&&inRect(hover,B),z=TALL?8:7,y=TALL?VH-11:251,o=EN;EN=false;let x=12;
+  for(const[s,on]of[['日本語',!o],[' / ',false],['English',o]]){txt(s,x,y,z,hv?'#ffcf3a':on?'#c8a8e0':'#9480b0');ctx.font=`${z}px "DotGothic16"`;x+=ctx.measureText(s).width}EN=o}
 function setLang(en){if(EN===en)return;EN=en;LS.set('qiz48-lang',en?'en':'ja');swapQ();BEST=LS.get(LK('qiz48-best'),{});USED=new Set(LS.get(LK('qiz48-used'),[]));FU=LS.get(LK('qiz48-fact'),{});if(!FU||typeof FU!=='object'||Array.isArray(FU))FU={};for(const k in BUBC)delete BUBC[k];langDOM(document.body)}
 /* 画面の 外の 文字（ボタン・説明・小さな 窓）：日本語で 書かれた 文字を 英語に。もとの 文は __ja に とっておく */
 function langNode(n){if(n.nodeType===3){const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.closest('[data-raw]'))return;if(!EN){if(n.__ja!=null&&n.data===n.__en)n.data=n.__ja;n.__ja=null;return}if(n.__en===n.data&&n.__ja!=null)return;const t=n.data==='やめる'&&p.closest('#shb')?'Cancel':tr(n.data);if(t!==n.data){n.__ja=n.data;n.__en=t;n.data=t}}
